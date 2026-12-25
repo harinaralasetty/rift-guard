@@ -1,0 +1,156 @@
+[hidden] {
+  display: none !important;
+}
+aside {
+  display: grid;
+  gap: 0.44vw;
+  width: 8.65vw;
+}
+aside button {
+  padding: 0.36vw;
+  color: #fff;
+}
+#forge {
+  background: linear-gradient(145deg, #7352bc, #382979);
+  border-color: #cfb2ff;
+}
+#action {
+  width: 13vw;
+}
+.card img {
+  width: 6.55vw;
+  height: 6.55vw;
+  margin-right: 0.1vw;
+}
+.card b {
+  font-size: 1.46vw;
+}
+.card small {
+  font-size: 0.85vw;
+}
+.rank {
+  padding: 0.1vw 0.36vw;
+  background: #0e1629df;
+  border: 1px solid #ffdf884f;
+  border-radius: 0.32vw;
+}
+#lab {
+  width: 82vw;
+  padding: 1.8vw 2.2vw;
+  max-height: 95dvh;
+  overflow: auto;
+}
+#lab .heading {
+  gap: 1vw;
+}
+#lab .heading span {
+  margin-right: auto;
+  color: #aedef5;
+}
+#lab p {
+  margin: 0.8vw 0;
+  font-size: 1.02vw;
+  color: #c4d0e9;
+}
+#lab button {
+  margin: 0;
+}
+#lab button:disabled {
+  cursor: default;
+  opacity: 0.63;
+  transform: none;
+}
+.labbody {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.5vw;
+}
+#collection {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.57vw;
+  grid-auto-rows: 5.72vw;
+}
+#collection.book {
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 6.9vw;
+}
+#collection.book button {
+  flex-direction: column;
+}
+.tile {
+  padding: 0.2vw;
+  justify-content: start;
+  text-align: left;
+  color: var(--c);
+  gap: 0.1vw;
+  background: linear-gradient(
+    130deg,
+    color-mix(in srgb, var(--c) 26%, #101528),
+    #161d35
+  );
+}
+.tile img {
+  width: 5vw;
+}
+.tile small {
+  display: block;
+  color: #e7eaff;
+  margin-top: 0.3vw;
+}
+.locked {
+  display: grid;
+  place-items: center;
+  color: #67758e;
+  border: 1px dashed #6f799788;
+  background: #121b2f;
+  border-radius: 1vw;
+  font: 1.9vw B;
+}
+.picked {
+  outline: 2px solid var(--c);
+}
+#mix {
+  border: var(--rim);
+  border-radius: 1vw;
+  padding: 1vw;
+  background: radial-gradient(
+    circle at 50% 35%,
+    color-mix(in srgb, var(--c, #c98dff) 24%, #0d1125),
+    #121a2e 65%
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.54vw;
+  text-align: center;
+  justify-content: center;
+}
+#mix img {
+  width: 8.2vw;
+  filter: drop-shadow(0 0.2vw 0.6vw #090d21);
+}
+#mix b {
+  font-size: 1.9vw;
+  color: var(--c, #ffdc90);
+}
+#lab #mix p {
+  margin: 0 0 0.3vw;
+}
+#mix button {
+  padding: 0.34vw 1.2vw;
+  font-size: 1.21vw;
+}
+.formula {
+  color: #ebdbff;
+  font: 1.52vw B;
+  word-spacing: 0.32vw;
+}
+#tip {
+  white-space: normal;
+  max-width: 68vw;
+  width: max-content;
+}
+#tip button {
+  white-space: nowrap;
+}

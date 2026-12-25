@@ -1,0 +1,332 @@
+body {
+  background: #182837;
+  --panel: linear-gradient(145deg, #1b2832f5, #0e151bf7);
+  --gold: #eab579;
+}
+body.studio {
+  background: radial-gradient(
+    ellipse at 67% 40%,
+    #506271 0,
+    #243444 29%,
+    #0e1720 56%,
+    #060d14 88%
+  );
+}
+body.studio #view:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(105deg, #06111c 4%, transparent 54%),
+    repeating-linear-gradient(90deg, #98cff507 0 1px, transparent 1px 7vw),
+    repeating-linear-gradient(0deg, #98cff507 0 1px, transparent 1px 7vw);
+  mask-image: linear-gradient(0deg, black, transparent 77%);
+  pointer-events: none;
+}
+#view canvas {
+  position: relative;
+  display: block;
+}
+body.studio #labels,
+body.studio header,
+body.studio footer,
+body.studio #camera,
+body.studio #tip,
+body.studio #alert {
+  display: none;
+}
+#hangar {
+  display: none;
+}
+body.studio #hangar {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 64% 44%, transparent 39%, #040c1455);
+  color: #e8f0f4;
+}
+#hangar .mast {
+  position: absolute;
+  top: 5%;
+  left: 6%;
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  letter-spacing: 0.23em;
+  font: 1.8vw B;
+}
+.mast svg {
+  width: 2.25vw;
+  height: 2.25vw;
+  color: var(--accent);
+}
+#profile {
+  position: absolute;
+  top: 23%;
+  left: 6%;
+  width: 32%;
+}
+#profile small,
+#hangar .hint {
+  letter-spacing: 0.22em;
+  font-size: 0.88vw;
+  color: var(--accent);
+}
+h2,
+h3 {
+  margin: 0;
+  text-transform: uppercase;
+  font: 9.2vw/0.99 B;
+  letter-spacing: -0.02em;
+}
+h3 {
+  font-size: 2.1vw;
+  letter-spacing: 0.085em;
+  color: #b8cada;
+  margin-top: 1.25vw;
+}
+#profile p {
+  line-height: 1.65;
+  font-size: 1.1vw;
+  color: #abbccc;
+  min-height: 3.5vw;
+  max-width: 28vw;
+}
+.ratings {
+  display: flex;
+  gap: 3vw;
+  border-top: 1px solid #8db8c544;
+  padding: 1.35vw 0;
+  width: 28vw;
+}
+.ratings span {
+  display: grid;
+  font: 0.76vw I;
+  letter-spacing: 0.12em;
+  gap: 0.45vw;
+  color: #9caebb;
+}
+.ratings b {
+  color: white;
+  font-size: 1.95vw;
+}
+#hangar button,
+nav button,
+.card,
+aside button,
+#action,
+article,
+nav {
+  border-radius: 0.32vw;
+}
+#hangar button {
+  font: 1.35vw B;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 1vw 1.38vw;
+  background: #1424319c;
+  border: 1px solid #9fb2bc75;
+}
+#hangar #begin {
+  background: #e9f0ef;
+  color: #121f28;
+}
+.commands {
+  position: absolute;
+  left: 6%;
+  bottom: 11%;
+  display: flex;
+  gap: 0.7vw;
+}
+#hangar .hint {
+  position: absolute;
+  bottom: 5%;
+  right: 5%;
+  color: #9fb4bf;
+  font-size: 0.69vw;
+}
+#hangar .switch {
+  position: absolute;
+  top: 5%;
+  right: 5%;
+  display: flex;
+  gap: 0.45vw;
+}
+#hangar .switch button {
+  padding: 0.55vw 1.1vw;
+}
+#hangar #prev,
+#hangar #after {
+  font-size: 1.45vw;
+}
+#view:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse, transparent 50%, #030c1a70);
+}
+body.studio #view:after {
+  display: none;
+}
+.card img {
+  margin-left: 0.25vw;
+  mask-image: linear-gradient(black 78%, transparent);
+}
+#forge {
+  background: linear-gradient(#44566b, #193049);
+  border-color: #9ab2cd;
+}
+.gold {
+  background: linear-gradient(#ffd795, #e09c54);
+  box-shadow: inset 0 -0.18vw #995f36;
+}
+@media (max-aspect-ratio: 1/1) {
+  #profile {
+    top: 12%;
+  }
+  .commands {
+    bottom: 8%;
+  }
+  #profile p {
+    font-size: 1.6vw;
+  }
+  #hangar button {
+    font-size: 2.3vw;
+  }
+}
+
+body.studio #view {
+  background: radial-gradient(
+    ellipse at 67% 40%,
+    #506271 0,
+    #243444 29%,
+    #0e1720 56%,
+    #060d14 88%
+  );
+}
+body.studio #view:before {
+  background:
+    radial-gradient(ellipse 19% 3.6% at 67% 89%, #030a10ee, transparent),
+    linear-gradient(105deg, #06111c 4%, transparent 54%),
+    repeating-linear-gradient(90deg, #98cff507 0 1px, transparent 1px 7vw),
+    repeating-linear-gradient(0deg, #98cff507 0 1px, transparent 1px 7vw);
+  mask-image: none;
+}
+body.studio #view canvas {
+  cursor: grab;
+}
+body.studio #view canvas:active {
+  cursor: grabbing;
+}
+#drill {
+  display: none;
+}
+.practice #drill {
+  display: block;
+  position: absolute;
+  top: 42%;
+  left: 6%;
+  width: 27%;
+}
+.practice #profile {
+  top: 16%;
+}
+.practice h2 {
+  font-size: 6.45vw;
+}
+.practice #detail,
+.practice #profile p,
+.practice .ratings,
+.practice #hangar .hint {
+  display: none;
+}
+.practice #hangar .switch {
+  right: 6%;
+}
+#levels {
+  display: flex;
+  gap: 0.6vw;
+  margin: 0.8vw 0 1.45vw;
+}
+#hangar #levels button {
+  padding: 0.52vw 1.19vw;
+}
+#hangar #levels .chosen {
+  color: #101623;
+  background: var(--accent);
+}
+#ability b {
+  color: var(--accent);
+  font-size: 2.13vw;
+  text-transform: uppercase;
+}
+#ability p {
+  color: #c8d5de;
+  line-height: 1.57;
+  font-size: 1.09vw;
+}
+#hangar #test {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#tip {
+  bottom: 10.4vw;
+}
+
+body.foes #levels,
+body.foes #drill > small,
+body.studio #boss {
+  display: none;
+}
+body.foes #drill {
+  top: 43%;
+}
+body.foes h2 {
+  font-size: 5vw;
+}
+#boss {
+  position: absolute;
+  top: 7.1vw;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28vw;
+  background: #121821ed;
+  padding: 0.52vw 0.92vw;
+  border: 1px solid #b28e77;
+  border-radius: 0.42vw;
+  pointer-events: none;
+}
+#boss > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#bossName {
+  font-size: 1.28vw;
+  color: #ffcb85;
+}
+#castName {
+  font-size: 0.89vw;
+}
+.track {
+  margin-top: 0.39vw;
+  height: 0.38vw;
+  background: #482b39;
+}
+#bossBar {
+  display: block;
+  height: 100%;
+  background: #ff7352;
+}
+#alert:not(:empty) {
+  top: 10.97vw;
+  font-size: 0.84vw;
+}
+button:disabled {
+  opacity: 0.5;
+}
+#foes {
+  color: #ffbd90;
+}

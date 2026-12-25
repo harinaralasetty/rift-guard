@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/inter": "5.3.2",
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  },
+  "name": "rift-guard",
+  "version": "1.0.0",
+  "license": "MIT"
+}

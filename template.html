@@ -1,0 +1,44 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Rift Guard • Sunfall Crossing</title>
+<style>
+@font-face{font-family:B;src:url(barlow-condensed.woff2)}@font-face{font-family:I;src:url(inter.woff2)}
+*{box-sizing:border-box;user-select:none}body{margin:0;background:linear-gradient(#ffc99e,#ffdfcc 38%,#b5a7d3);color:#fff9ee;font:600 1vw I;overflow:hidden;--panel:linear-gradient(145deg,#202a43fa,#0b1225fa);--rim:1px solid #e9d7ad57;--gold:#ffcf6d}
+#view,#labels,#veil{position:absolute;inset:0}#labels{pointer-events:none}
+header,footer,.flex,button,article,#tip,nav{display:flex;align-items:center}
+header,footer{position:absolute;left:0;width:100%;justify-content:space-between;padding:1.4vw 2vw;pointer-events:none}
+header{top:0;background:linear-gradient(#13163177,transparent)}
+button,article,nav,#tip,section{background:var(--panel);color:inherit;border:var(--rim);border-radius:1vw;box-shadow:0 .35vw 1vw #14132c44;pointer-events:auto}
+button{cursor:pointer;justify-content:center;font:1.38vw B;padding:.64vw .92vw;gap:.5vw;transition:.16s}button:hover{filter:brightness(1.23);transform:translateY(-2px)}
+b,h1{font:2.3vw/.98 B;letter-spacing:.015em;margin:0}small{font:.91vw I;color:#d8deef}h1{font-size:2.45vw;text-shadow:0 .2vw .24vw #23122277}h1 span{color:var(--gold)}
+#brand{gap:.7vw;filter:drop-shadow(0 .1vw .24vw #100a21aa)}#brand small{font:.78vw I;letter-spacing:.18em;color:white}svg{width:1.6vw;height:1.6vw;fill:currentColor;flex:none}
+#brand svg{width:3.8vw;height:4.1vw;color:var(--gold)}
+article{gap:1.45vw;padding:.85vw 1.6vw;position:absolute;left:50%;transform:translateX(-50%)}
+article div{display:flex;align-items:center;gap:.55vw;font:1.83vw B}article div+div{border-left:1px solid #ffffff33;padding-left:1.45vw}article small{color:#bec7e0;font:1.14vw B;letter-spacing:.07em}
+nav{padding:.28vw;gap:.17vw}nav button{border:0;background:none;box-shadow:none;border-radius:.6vw;padding:.69vw}nav button:hover{background:#fff2}
+footer{bottom:0;gap:.72vw;align-items:stretch;background:linear-gradient(transparent,#10162e99)}
+.card{position:relative;flex:1;justify-content:flex-start;padding:.55vw .6vw .55vw 0;gap:0;text-align:left;overflow:hidden;background:radial-gradient(ellipse at 0 54%,color-mix(in srgb,var(--c) 39%,#0a1221),transparent 66%),var(--panel);border-bottom:.21vw solid var(--c)}
+.card img{width:7.14vw;height:7.14vw;margin:0 .55vw -.5vw 0;filter:drop-shadow(0 .2vw .18vw #0006)}
+.card div{display:grid;gap:.34vw}.card b{font-size:1.64vw}.card span{display:flex;gap:.34vw;align-items:center;font:1.22vw B;color:var(--gold)}.card svg{width:1.02vw;height:1.02vw}
+kbd{font:.8vw I;color:white;background:#10172fea;border-radius:.35vw;border:1px solid #ffffff40;position:absolute;top:.45vw;left:.44vw;padding:.14vw .34vw}
+.active{outline:.22vw solid #fff5ab;transform:translateY(-.4vw)}#action{width:16vw;display:flex;flex-direction:column;gap:.23vw}#action b{font-size:1.88vw}
+.gold{background:linear-gradient(#ffdb70,#ffa236);color:#341825;border:1px solid #ffe8ad;box-shadow:inset 0 -.28vw #d8691d,0 .3vw .9vw #49152155}
+.gold small{color:#693219}#action svg{width:2.3vw;height:2.3vw}
+#tip{position:absolute;bottom:11vw;left:50%;transform:translateX(-50%);gap:.84vw;white-space:nowrap;padding:.62vw 1.1vw;font:.99vw I}#tip:empty,#veil:empty{display:none}#tip button{padding:.34vw .75vw;font-size:1.08vw;border-radius:.5vw}
+#veil{background:#0d1125a8;display:grid;place-items:center;backdrop-filter:blur(5px)}
+section{padding:2.4vw;width:39vw;line-height:1.6;font-size:1.12vw}section b{color:var(--gold)}section button{margin:1.5vw auto 0}
+.tag{position:absolute;transform:translate(-50%,-50%);text-shadow:0 2px 4px black;color:#fff0bc;font:2.1vw B}
+.hp{position:absolute;background:#14152a;border:1px solid #14152a;width:2.25vw;height:.38vw;transform:translateX(-50%);border-radius:.2vw;overflow:hidden}.hp i{display:block;height:100%;background:#ff406b}
+#camera{position:absolute;right:2vw;bottom:11.2vw}
+@media(max-aspect-ratio:1/1){footer{bottom:10%}header{top:10%}#tip,#camera{bottom:calc(10% + 11vw)}body:after{position:absolute;bottom:3%;width:100%;text-align:center;content:'Rotate for widescreen';font:4vw B;color:#23233a}}
+#alert:not(:empty){position:absolute;left:50%;transform:translateX(-50%);top:7.4vw;border-radius:.7vw;background:#831637ee;color:white;padding:.6vw 1.2vw;pointer-events:none}
+/*FORGE*//*STUDIO*/</style>
+<div id=view></div><div id=labels></div>
+<header><div class=flex id=brand><div><h1>RIFT <span>GUARD</span></h1><small>SUNFALL CROSSING</small></div></div>
+<article><div id=life></div><div id=money></div><div id=wave></div></article>
+<nav><button id=speed title="Game speed">1×</button><button id=sound title="Sound"></button><button id=pause title="Pause"></button><button id=help title="Field guide">?</button></nav></header>
+<nav id=camera><button id=supply>Supplies</button><button id=suits>Armor</button><button id=out title="Zoom out">−</button><button id=home title="Reset camera"></button><button id=in title="Zoom in">+</button></nav>
+<div id=boss hidden><div><b id=bossName></b><span id=castName></span></div><div class=track><i id=bossBar></i></div></div><div id=alert></div><footer><aside><button id=forge>Forge <small>0/12</small></button><button id=swap></button></aside></footer><div id=tip></div><div id=veil></div>
+<div id=hangar><div class=mast>RIFT GUARD</div><div id=profile></div>
+<div class=commands><button id=begin></button><button id=return>View map</button></div>
+<div id=drill><small>ATTACK LEVEL</small><div id=levels></div><div id=ability></div></div><div class=switch><button id=foes>Enemies</button><button id=test>Try attacks</button><button id=detail>Detail</button><button id=prev aria-label="Previous hero">←</button><button id=after aria-label="Next hero">→</button></div>
+<div class=hint>DRAG TO ROTATE &nbsp; / &nbsp; SCROLL TO ZOOM &nbsp; / &nbsp; ← → BROWSE</div></div>
+<script>/*GAME*/</script></html>
