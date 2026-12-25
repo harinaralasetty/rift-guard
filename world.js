@@ -2331,19 +2331,8 @@ function skillDisplay(t, i, lane) {
     case "Iron phalanx":
       crest(p, 5, "shield");
       break;
-    case "Cinders":
     case "Fire seeds":
       spiral(c, false, 2.69, rock);
-      break;
-    case "Pyroclast":
-      rain("#fc7b24", rock, 0.28);
-      break;
-    case "Crust break":
-      pillars(0x69352b, 7, 1.82);
-      break;
-    case "Volcano":
-      pillars(0x773827, 9, 1.85, 1.2);
-      fan("#ff8525", rock, 3.56);
       break;
     case "Rain curtain":
       cloud(0x556578);
@@ -2517,6 +2506,401 @@ function throwWeapon(start, m, k, duration = 0.27) {
   for (const side of [-1, 1])
     bar(g, glow, [side * 0.15, 0, 0], [side * 0.15, -0.12, -1.09], 0.052, 0);
 }
+// Each tier changes the silhouette before the named release gesture.
+const powerScale = [1, 1.29, 1.66, 2.07, 3.1];
+function accent(k, lv) {
+  const color = new T.Color(roster[k][2]);
+  return color
+    .offsetHSL([0, -0.069, 0.052, -0.105, 0][lv - 1], 0.12, 0)
+    .lerp(new T.Color(0xfff4c0), [0, 0.04, 0.14, 0.08, 0.46][lv - 1])
+    .getHex();
+}
+function footwork(t, elapsed, load, hit) {
+  const [body, l, r] = t.o.children;
+  const f = clamp(elapsed / 0.77),
+    beat = sin(PI * f);
+  const step = (forward, side) => {
+    t.o.position.x += sin(t.angle) * forward + cos(t.angle) * side;
+    t.o.position.z += cos(t.angle) * forward - sin(t.angle) * side;
+  };
+  if (t.k === 3 && !t.throwing) return;
+  if (t.lv === 2) {
+    step(0.13 * hit, 0.39 * beat);
+    body.rotation.z = -0.29 * beat;
+    l.rotation.x -= 0.74 * beat;
+    r.rotation.x += 0.45 * beat;
+  } else if (t.lv === 3) {
+    const leap = sin(PI * clamp(elapsed / 0.54));
+    t.o.position.y += 0.67 * leap;
+    l.rotation.x -= 1.09 * leap;
+    l.children[1].rotation.x += 1.28 * leap;
+    r.rotation.x += 0.54 * leap;
+    body.rotation.x -= 0.26 * leap;
+  } else if (t.lv === 4) {
+    step(0.5 * hit - 0.24 * load, 0);
+    body.position.y -= 0.36 * hit;
+    r.rotation.x -= 1.02 * hit;
+    r.children[1].rotation.x += 1.34 * hit;
+    l.rotation.x += 0.87 * hit;
+    body.rotation.y -= 0.72 * load;
+  } else if (t.lv === 5) {
+    const vault = sin(PI * clamp(elapsed / 0.34));
+    t.o.position.y += 0.92 * vault;
+    l.rotation.x -= 1.16 * vault;
+    r.children[1].rotation.x += 1.17 * vault;
+    body.rotation.y += 1.2 * vault;
+    step(0.37 * hit, 0);
+    body.position.y -= 0.22 * hit;
+  }
+}
+function magmaPose(t, elapsed, draw, hit) {
+  const [body] = t.o.children,
+    [arm, off, , head] = body.children;
+  const elbow = arm.children[1],
+    tool = elbow.children[1];
+  const f = clamp(elapsed / 0.77),
+    flow = sin(PI * f);
+  if (t.lv === 2) {
+    // A waist-high horizontal backswing scatters the cinders.
+    t.o.rotation.y += tau * clamp(elapsed / 0.49);
+    arm.rotation.z = 1.54 * flow + 0.24;
+    off.rotation.z = -1.18 * flow - 0.24;
+    elbow.rotation.x = -0.23;
+    tool.rotation.z = -1.43;
+  } else if (t.lv === 3) {
+    arm.rotation.x = 0.69 * draw - 2.84 * hit;
+    elbow.rotation.x = -0.9 * draw;
+    off.rotation.z -= 1.3 * hit;
+    body.rotation.x = 0.78 * draw - 0.54 * hit;
+    head.rotation.x -= 0.6 * hit;
+    tool.rotation.x = 1.64;
+  } else if (t.lv === 4) {
+    arm.rotation.x = -2.25 * draw + 0.47 * hit;
+    off.rotation.x = -2 * draw + 0.09 * hit;
+    body.rotation.x = 0.99 * hit;
+    body.rotation.y += 0.76 * hit;
+    tool.rotation.x = 2.72;
+    tool.rotation.z = 0;
+  } else {
+    const lift =
+      clamp((elapsed - 0.32) / 0.22) * clamp((0.77 - elapsed) / 0.17);
+    arm.rotation.x = -2.9 * draw + 0.39 * hit - 2.91 * lift;
+    off.rotation.x = -2.43 * draw - 2.58 * lift;
+    off.rotation.z -= 0.85 * lift;
+    body.rotation.x = 1.06 * hit - 1.47 * lift;
+    tool.rotation.x = 2.62 - 1.77 * lift;
+    head.rotation.x -= 0.66 * lift;
+  }
+}
+function eruption(t, from) {
+  const { p, lv } = t;
+  const hot = [0xff480d, 0xff9827, 0xffda49, 0xff3821, 0xfff4ab][lv - 1];
+  if (lv === 1) return;
+  const delta = p.clone().sub(from);
+  const yaw = Math.atan2(delta.x, delta.z);
+  if (lv === 2) {
+    particles(from, 21, 0.68, rock, hot, (o, j, x) => {
+      const a = yaw + ((j % 7) - 3) * 0.17,
+        u = clamp(x * 1.44 - Math.floor(j / 7) * 0.18);
+      o.position.set(
+        sin(a) * delta.length() * u,
+        1.35 * (1 - u) + 0.7 * sin(PI * u),
+        cos(a) * delta.length() * u,
+      );
+      o.scale.setScalar(0.14 * sin(PI * u));
+    });
+  } else if (lv === 3) {
+    particles(
+      p,
+      11,
+      0.97,
+      rock,
+      0x6d3226,
+      (o, j, x) => {
+        const a = j * 2.4,
+          h = sin(x * PI);
+        o.position.set(sin(a) * x * 2, h * (2.5 + (j % 3)), cos(a) * x * 2);
+        o.rotation.set(7 * x, j, x * 4);
+        o.scale.setScalar(0.35 * h);
+      },
+      true,
+    );
+  } else if (lv === 4) {
+    for (const side of [-1, 1])
+      particles(
+        p,
+        8,
+        0.83,
+        cube,
+        0x492f34,
+        (o, j, x) => {
+          const rise = sin(PI * clamp(1.6 * x - j * 0.078));
+          const d = side * (0.59 + rise * 0.47),
+            z = j * 0.55 - 1.91;
+          o.position.set(
+            d * cos(yaw) + z * sin(yaw),
+            0.61 * rise,
+            z * cos(yaw) - d * sin(yaw),
+          );
+          o.rotation.set(0, yaw, -side * 0.63 * rise);
+          o.scale.set(0.44, 1.46, 0.52).multiplyScalar(rise);
+        },
+        true,
+      );
+  } else {
+    const volcano = cast(p, 1.29, (g, x) => {
+      const rise = clamp(x * 5) * clamp((1 - x) * 3);
+      g.scale.set(rise, rise * (1 + 0.09 * sin(38 * x)), rise);
+    });
+    for (let j = 0; j < 3; j++) {
+      const r = 1.43 - j * 0.32;
+      bar(
+        volcano,
+        j === 1 ? 0x773332 : 0x45323b,
+        [0, j * 0.41, 0],
+        [0, j * 0.41 + 0.37, 0],
+        r,
+        0.78,
+        9,
+      );
+      bar(
+        volcano,
+        "!#ff510c",
+        [0, j * 0.41 + 0.36, 0],
+        [0, j * 0.41 + 0.45, 0],
+        r * 0.79,
+        0.91,
+        9,
+      );
+    }
+    particles(p, 38, 1.32, rock, 0xff6614, (o, j, x) => {
+      const u = clamp((x - 0.13 - (j % 6) * 0.049) * 1.76),
+        d = u * (1.5 + (j % 4) * 0.48);
+      o.position.set(
+        d * sin(j * 5),
+        1.13 * (1 - u) + sin(u * PI) * (2.6 + (j % 4) * 0.43),
+        d * cos(j * 5),
+      );
+      o.scale.setScalar(0.24 * sin(u * PI));
+    });
+    rumble(490, 0.96, 0.19);
+  }
+  particles(p, 26, 0.98, gem, hot, (o, j, x) => {
+    const d = lv === 4 ? 0.28 : 1.35 * x;
+    o.position.set(
+      sin(j * 2.4) * d,
+      0.27 + sin(PI * x) * (1 + (j % 5) * 0.38),
+      cos(j * 2.4) * d,
+    );
+    o.scale.set(0.08, 0.36, 0.08).multiplyScalar(sin(PI * x));
+  });
+}
+// A Kage echo is a separate articulated fighter. Its path and weapon
+// follow the second parent; damage is resolved once by the hero's attack.
+function shadowPartners(t, from) {
+  const { k, lv } = t,
+    ice = k === 21,
+    lava = k === 16;
+  const radius = ice ? (lv >= 3 ? 3.26 : 2.5) : elementRadius(k, lv);
+  const targets = mobs.filter(
+    (m) => m.hp > 0 && m.o.position.distanceTo(t.p) <= radius,
+  );
+  const primary = t.victims?.[0];
+  const count = ice ? [1, 2, 4, 4, 5][lv - 1] : lv === 5 ? 3 : lv >= 3 ? 2 : 1;
+  const color = ice ? 0x84efff : lava ? 0xff6534 : 0xb381ff;
+  for (let j = 0; j < count; j++) {
+    const a = (j / count) * tau + t.angle + 0.94,
+      side = j % 2 ? -1 : 1;
+    const aim = targets[j] ?? primary;
+    const end = aim ? effectBase(aim).clone() : t.p.clone();
+    const start = ice
+      ? end.clone().add(V(sin(a) * 2.05, 0, cos(a) * 2.05))
+      : from.clone();
+    const offset = V(cos(a) * 1.24, 0, sin(a) * 1.24);
+    if (airborne(aim)) {
+      throwWeapon(lift(from, 1.81).add(offset), aim, k);
+      start.copy(from).add(offset);
+    }
+    const echo = models[k].clone();
+    const actor = cast(start, 0.79 + j * 0.032, (g, x) => {
+      const u = clamp(x * 2.85),
+        fade = clamp((1 - x) * 3.3),
+        f = sin(PI * u);
+      const dest = aim ? effectBase(aim) : end;
+      if (airborne(aim)) g.position.copy(start);
+      else g.position.lerpVectors(start, dest, u).addScaledVector(offset, u);
+      if (!ice && !airborne(aim)) {
+        g.position.x += side * cos(t.angle) * f * 1.17;
+        g.position.z -= side * sin(t.angle) * f * 1.17;
+      }
+      g.position.y += 0.17 + (lava ? 1.62 : ice ? 0.26 : 0.68) * f;
+      const size = clamp(x * 8) * fade * (ice ? 0.59 : 0.73);
+      echo.scale.setScalar(size);
+      echo.rotation.y = Math.atan2(
+        dest.x - g.position.x,
+        dest.z - g.position.z,
+      );
+      const [body, l, r] = echo.children;
+      body.rotation.x = 0.29 + 0.53 * f;
+      body.rotation.y = side * (1.32 - 2.46 * u);
+      body.children[0].rotation.x = -1.82 * u;
+      body.children[1].rotation.z = -1.25 * f;
+      l.rotation.x = -0.93 * f;
+      r.rotation.x = 0.75 * f;
+    });
+    actor.add(echo);
+    if (ice) {
+      const shard = cast(start, 0.54, (g, x) =>
+        g.scale.setScalar(Math.max(0.001, 1 - x)),
+      );
+      mesh(shard, gem, "!#8addff", 0, 1, 0, 0.35, 1.3, 0.29);
+    } else if (lava) {
+      particles(start, 12, 0.69, rock, color, (o, n, x) => {
+        const u = n / 12;
+        o.position.lerpVectors(V(), end.clone().sub(start), u);
+        o.position.y = 0.24 + 1.45 * sin(PI * u);
+        o.scale.setScalar(0.13 * sin(PI * clamp(1.8 * x - 0.74 * u)));
+      });
+    } else
+      lightning(
+        lift(start, 1.53),
+        lift(aim ? effectBase(aim) : end, 0.89).add(offset),
+        color,
+        1.04,
+        0.065 * j,
+      );
+  }
+}
+// The original attack supplies one element. Add the missing parent's
+// geometry at the point where the two powers interact.
+function fusionHit(t, from) {
+  const { p, k, lv } = t;
+  const high = lift(p, 1.48);
+  const sparks = (shape, c, n, fall = false) => {
+    particles(p, n, 0.94, shape, c, (o, j, x) => {
+      const a = j * 2.4 + x * 2,
+        d = 0.59 + (j % 5) * 0.32;
+      o.position.set(
+        d * sin(a),
+        fall ? 3.86 * (1 - x) : 0.4 + x * 2.27,
+        d * cos(a),
+      );
+      o.rotation.set(j + x * 6, a, x * 7);
+      o.scale.set(0.11, 0.28, 0.11).multiplyScalar(sin(PI * x));
+    });
+  };
+  switch (k) {
+    case 8:
+      eruption(t, from);
+      break;
+    case 9:
+      water(p, k, 1.5, lv, from);
+      break;
+    case 10:
+      water(p, k, 1.29, lv, from);
+      break;
+    case 11:
+      barrier(from.clone().lerp(p, 0.29), k, 0.89, from);
+      sparks(leafShape, 0x9dec50, 15);
+      break;
+    case 12:
+      lightning(lift(from, 1.84), high, 0xffdf69, 1.1, 0.09);
+      break;
+    case 13:
+      sparks(ball, 0x4acbff, 18, true);
+      sparks(gem, 0xff8037, 21);
+      break;
+    case 14:
+      sparks(gem, 0x64eaff, 17, true);
+      break;
+    case 15:
+      water(p, k, 1.36, lv, from);
+      barrier(from.clone().lerp(p, 0.35), k, 1, from);
+      break;
+    case 16:
+      if (!t.air) fracture(p, 1.74, 8);
+      sweep(p, 0xdd99ff, 0.7);
+      break;
+    case 17:
+      sparks(ball, 0x53cafe, 14, true);
+      break;
+    case 18:
+      bind(p, 6, lv, 0.89);
+      sparks(leafShape, 0xa3e854, 14);
+      break;
+    case 19:
+      lightning(lift(from, 1.73), high, 0xc084ff, 1.13);
+      break;
+    case 20:
+      if (!t.air) fracture(p, 1.63, 0);
+      break;
+    case 21:
+      sweep(p, 0xbf91ff, 1.7);
+      break;
+    case 22:
+      fireball(p, 1.11, lv);
+      break;
+    case 23:
+      sparks(leafShape, 0x77f596, 19);
+      shards(p, 1.19, 2);
+      break;
+  }
+}
+function signatureTrail(t, from) {
+  const { lv, k, p } = t;
+  if (lv === 1) return;
+  const hue = accent(k, lv),
+    angle = t.angle;
+  const style = technique(t)[1];
+  const wide = ["sweep", "spread", "whirl", "cut", "cross", "return"].includes(
+    style,
+  );
+  const up = ["lift", "command", "salvo", "draw"].includes(style);
+  const heavy = ["slam", "crush", "brace"].includes(style);
+  const start = lift(from, 1.54);
+  particles(start, lv === 5 ? 36 : 19, 0.68, gem, hue, (o, n, x) => {
+    const u = clamp(1.8 * x - (n % 18) * 0.041),
+      s = n % 2 ? 1 : -1;
+    const a = angle + (wide ? s * (u - 0.5) * 3.4 : 0.24 * s);
+    const d = wide ? 1.39 : up ? 0.65 : heavy ? 1.08 : 1.91 * u;
+    const h = up
+      ? 2.04 * u
+      : heavy
+        ? 1.42 - 2.6 * u
+        : wide
+          ? 0.64 * sin(PI * u)
+          : 0.38 * s;
+    o.position.set(d * sin(a), h, d * cos(a));
+    o.rotation.set(heavy ? u * 3.14 : 0.5, a, wide ? 1.24 : 0);
+    o.scale.set(0.073, 0.26, 0.09).multiplyScalar(sin(u * PI));
+  });
+  if (lv === 5) {
+    flash(p, hue, 10, 0.53);
+    particles(p, 26, 0.74, gem, hue, (o, n, x) => {
+      const a = n * 2.4,
+        d = 2.73 * x;
+      o.position.set(
+        sin(a) * d,
+        0.37 + sin(PI * x) * (0.48 + (n % 4) * 0.29),
+        cos(a) * d,
+      );
+      o.rotation.set(1.36, a, 0);
+      o.scale.set(0.066, 0.44, 0.064).multiplyScalar(1 - x);
+    });
+  }
+}
+function fusionSequence(p, k) {
+  for (const [index, parent] of recipes[k - 8].entries()) {
+    particles(p, 26, 1.12, gem, roster[parent][2], (o, n, x) => {
+      const u = clamp(1.56 * x - n * 0.02),
+        a = index * PI + u * tau,
+        d = 1.69 * (1 - u);
+      o.position.set(d * cos(a), 0.4 + u * 1.84, d * sin(a));
+      o.scale.setScalar(0.16 * sin(PI * u));
+    });
+  }
+}
+
 function prepareAttack(t, i, distance, target) {
   t.air = airborne(target);
   t.victims = null;
@@ -2527,6 +2911,7 @@ function prepareAttack(t, i, distance, target) {
       if (throwsWeapon(t.k)) throwWeapon(palm(t, 0), target, t.k);
     }
   } else rangeAttack(t, i, distance);
+  if ([12, 16, 21].includes(t.k)) shadowPartners(t, t.origin || pads[i]);
   t.combo = (t.combo || 0) + 1;
   if (t.k !== 3) return;
   t.victims = targetsFor(t, i);
@@ -2679,7 +3064,7 @@ function shadowDash(t, i) {
   let origin = t.origin || pads[i];
   for (let [j, m] of t.victims.entries()) {
     let target = m.o.position.clone();
-    if (!stage && m.root <= 0)
+    if (!stage && m.root <= 0 && m.duel == null)
       target.copy(at(m.d + 0.27 * m.v * (m.slow > 0 ? 0.44 : 1)));
     let g = cast(origin, 0.84, (g, x) => {
       let f = clamp(x / 0.322),
@@ -2720,14 +3105,18 @@ function shadowDash(t, i) {
     });
   }
 }
+function elementRadius(k, lv) {
+  return (
+    (k >= 16 ? 2.31 : k >= 8 ? 1.89 : 1.49) +
+    (lv >= 3 ? 0.26 : 0) +
+    (lv >= 4 ? 0.17 : 0) +
+    (lv === 5 ? 0.37 : 0)
+  );
+}
 function elementalHit(t, i, power, near) {
-  let { k, p, lv } = t,
+  const { k, p, lv } = t,
     from = t.origin || pads[i],
-    r =
-      (k >= 16 ? 2.31 : k >= 8 ? 1.89 : 1.49) +
-      (lv >= 3 ? 0.26 : 0) +
-      (lv >= 4 ? 0.17 : 0) +
-      (lv === 5 ? 0.37 : 0);
+    r = elementRadius(k, lv);
   let roots = [6, 17].includes(k),
     fire = [4, 8, 16, 18].includes(k),
     frost = [10, 14, 19].includes(k),
@@ -2739,7 +3128,7 @@ function elementalHit(t, i, power, near) {
       victims.find((m) => !airborne(m)),
     );
   else if (guard(k)) barrier(from.clone().lerp(p, 0.23), k, 1, from);
-  if (k === 8 && !t.air) fracture(p, r, k);
+  if (k === 8 && !t.air && lv !== 2 && lv !== 3) fracture(p, r, k);
   if (k === 5) water(p, k, r, lv, from);
   if (k === 15) fanBlades(p, r, lv);
   if (k === 9 && lv === 5) {
@@ -2767,7 +3156,7 @@ function elementalHit(t, i, power, near) {
   }
   if ((k === 9 || k === 10 || k === 17) && lv !== 2) weather(p, k, r, lv);
   if (frost) shards(p, r, lv);
-  if (fire) fireball(p, r, lv);
+  if (fire && (k !== 8 || lv === 1)) fireball(p, r, lv);
   if (roots) rumble(732, 0.65, 0.19);
   if (k === 14 && (lv === 2 || lv === 5))
     for (let j = 0; j < 3; j++) {
@@ -2819,8 +3208,10 @@ function elementalHit(t, i, power, near) {
       k === 12 &&
       m.k !== 5 &&
       m.hp <= [0, 0.25, 0.3, 0.3, 0.3, 0.45][lv] * m.max
-    )
+    ) {
+      if (!stage) score += Math.max(0, m.hp);
       m.hp = 0;
+    }
     if ([5, 9, 13, 17, 14].includes(k)) m.wet = k === 9 && lv >= 2 ? 6 : 4;
     if (k === 13 || (lv >= 3 && [7, 16].includes(k)) || (k === 12 && lv === 5))
       m.exposed = 4;
@@ -3161,12 +3552,15 @@ function attack(t, i) {
   }
   let { k, lv, p } = t,
     from = t.origin || pads[i],
-    power = roster[k][6] * [1, 1.29, 1.66, 2.07, 2.63][lv - 1],
+    power = roster[k][6] * powerScale[lv - 1],
     near = (r) =>
       mobs.filter((m) => m.hp > 0 && m.o.position.distanceTo(lane) <= r);
-  if (lv > 1) skillDisplay(t, i, lane);
+  signatureTrail(t, from);
+  if (k >= 8) fusionHit(t, from);
+  if (lv > 1 && k !== 8) skillDisplay(t, i, lane);
   if (k === 4 || k === 18) ignite(t);
-  if (!t.air && (k === 0 || k === 8)) groundStrike(t, i);
+  if (!t.air && (k === 0 || (k === 8 && [1, 4, 5].includes(lv))))
+    groundStrike(t, i);
   if (k >= 20) return extraAttack(t, i, power, near, lane);
   if (k >= 4) return elementalHit(t, i, power, near);
   if (k === 0) {
@@ -3364,7 +3758,7 @@ function transform(i, k, cost) {
   t.o = models[k].clone();
   scene.add(t.o);
   t.o.scale.setScalar(1 + 0.05 * (t.lv - 1));
-  if (state !== "ready") burst(pads[i], "!" + roster[k][2], 20, 2);
+  fusionSequence(pads[i], k);
   tone(370, 1320, 0.52);
   hud();
 }
@@ -4733,7 +5127,7 @@ function frameTrial() {
   const ratio = innerWidth / innerHeight;
   let span = trialRange === 2 ? 7.95 : 6.92;
   if (foeView) span = foeDistance === 2 ? 7.75 : 6.85;
-  else if ([3, 20].includes(shown)) span = 8.12;
+  else if ([3, 12, 16, 20, 21].includes(shown)) span = 8.12;
   else if ([5, 7, 13, 15, 23].includes(shown)) span = 7.95;
   const w = Math.max(span, ratio * (foeView ? 4.36 : 4.08)) / magnification;
   const center = -w * 0.32;
@@ -5091,7 +5485,13 @@ function selectLevel(lv) {
     paths[shown][lv - 1] +
     "</b><p>" +
     (lv === 1 ? talents[shown] : traits[shown][lv - 2]) +
-    "</p>";
+    "</p><small class=powerHint>" +
+    Math.round(powerScale[lv - 1] * 100) +
+    "% base power" +
+    (shown >= 8
+      ? " · " + recipes[shown - 8].map((k) => elements[k]).join(" + ")
+      : "") +
+    "</small>";
   document
     .querySelectorAll("#levels button")
     .forEach((b, i) => b.classList.toggle("chosen", lv === i + 1));
@@ -5262,7 +5662,7 @@ function animateSuit(t, i) {
   t.facing ??= o.rotation.y;
   t.facing += Math.atan2(sin(angle - t.facing), cos(angle - t.facing)) * 0.42;
   o.rotation.y = t.facing;
-  torso.rotation.y = 0;
+  torso.rotation.y = torso.rotation.z = 0;
   torso.rotation.x = 0.014 * sin(a) + (t.stun > 0 ? 0.47 : 0);
   head.rotation.y = sin(a * 0.53) * 0.16 * (1 - strike);
   head.rotation.x = 0.08 + 0.22 * strike;
@@ -5293,6 +5693,8 @@ function animateSuit(t, i) {
     left.rotation.x += 0.18 * d;
     torso.position.y -= 0.11 * d;
   };
+  footwork(t, elapsed, draw, hit);
+  if (k === 8 && t.lv > 1 && !t.air) return magmaPose(t, elapsed, draw, hit);
   if (t.air && throwsWeapon(k)) {
     brace(strike);
     torso.rotation.y += 0.87 * draw - 0.66 * hit;
@@ -5333,8 +5735,28 @@ function animateSuit(t, i) {
     other.rotation.z -= 1.37 * dash;
     other.rotation.x -= 0.71 * hit;
     o.rotation.y += tau * clamp(elapsed / 0.27);
-  } else if ([3, 12, 15, 21].includes(k)) {
-    const slash = k === 21 || k === 15;
+  } else if ([12, 16, 21].includes(k)) {
+    const split = sin(PI * clamp(elapsed / 0.77));
+    if (k === 12) {
+      o.rotation.y += tau * clamp(elapsed / 0.42);
+      torso.rotation.x += 0.79 * split;
+      arm.rotation.z += 1.37 * split;
+      other.rotation.z -= 1.29 * split;
+    } else if (k === 16) {
+      brace(strike);
+      arm.rotation.x -= 2.96 * draw;
+      other.rotation.x -= 2.31 * draw;
+      torso.rotation.x += 0.81 * hit;
+      arm.rotation.z += 1.03 * hit;
+    } else {
+      arm.rotation.z += 1.53 * hit - 0.93 * draw;
+      other.rotation.z -= 1.53 * hit - 0.93 * draw;
+      elbow.rotation.x -= 1.63 * draw;
+      off.rotation.x -= 1.63 * draw;
+      torso.rotation.x -= 0.43 * split;
+    }
+  } else if ([3, 15].includes(k)) {
+    const slash = k === 15;
     brace(0.6 * strike);
     torso.rotation.y += 1.01 * draw - 0.82 * hit;
     arm.rotation.x -= 1.61 * wind * clamp((0.77 - elapsed) / 0.27);
@@ -5631,6 +6053,7 @@ let autoBless = 0,
   best = 0,
   boost = 0,
   kills = 0,
+  score = 0,
   foeView = false,
   foeIndex = 5;
 try {
@@ -6724,8 +7147,17 @@ let cards = roster.slice(0, 8).map(([name, skill, color, cost], i) => {
 page(0);
 $("#swap").onclick = () => page(1 - shelf);
 $("#forge").onclick = () => lab();
+const support = document.createElement("div");
+support.id = "support";
+const rallyButton = document.createElement("button");
+rallyButton.id = "rally";
+rallyButton.title = "R · Deploy five reinforcements on the road";
+rallyButton.innerHTML =
+  icon("crest", "#65f5cb") + "<b>REINFORCE</b><small></small>";
+rallyButton.onclick = () => choose(98);
 let action = document.createElement("button");
-$("footer").append(action);
+$("footer").append(support);
+support.append(action, rallyButton);
 action.id = "action";
 action.className = "gold";
 action.innerHTML = icon("play") + "<b>START WAVE</b><small>Press Enter</small>";
@@ -6894,7 +7326,8 @@ function reset() {
   page(0);
   wave = 0;
   boost = 0;
-  kills = 0;
+  kills = score = rallyCooldown = 0;
+  dismissPatrol();
   spentShield = 0;
   shield = 0;
   hp = 15;
@@ -6956,6 +7389,7 @@ function spawn(k, d = 0) {
   decorateFoe(mobs.at(-1));
 }
 function damage(m, n, k) {
+  const before = Math.max(0, m.hp);
   m.hp -=
     n *
     (m.ward > 0 && m.exposed <= 0 && k !== 99 ? 0.57 : 1) *
@@ -6966,13 +7400,173 @@ function damage(m, n, k) {
     (m.wet > 0 && [2, 9, 14, 17, 19].includes(k) ? 1.42 : 1) *
     (1 + perks[0] * 0.17) *
     (1 + boost * 0.1);
+  if (!stage) score += before - Math.max(0, m.hp);
   m.hit = 0.16;
   if (k === 99 && m.k === 5) interrupt(m);
   if (k === 1) m.slow = 2.25;
 }
 const lift = (p, h) => p.clone().add(V(0, h, 0));
+const starfallLimit = 3;
+const meteorDelay = () => 22 - 3 * Math.min(starfallLimit, perks[2]);
+const troopRadius = 2.65;
+let patrol = null,
+  rallyCooldown = 0;
+const defenders = Array.from({ length: 5 }, () => {
+  const o = unitModel.clone();
+  o.visible = false;
+  scene.add(o);
+  const bar = box(o, "!#61ffcb", 0, 1.46, 0, 0.65, 0.065, 0.065);
+  return { o, bar };
+});
+const rallyZone = hoop(scene, "!#54f7cf", 0, 0.32, 0, troopRadius, 0.043);
+rallyZone.visible = false;
+function nearestRoad(p) {
+  let index = 0,
+    best = Infinity;
+  for (let i = 0; i < path.length; i++) {
+    const d = path[i].distanceToSquared(p);
+    if (d < best) {
+      best = d;
+      index = i;
+    }
+  }
+  return (length * index) / (path.length - 1);
+}
+function dismissPatrol() {
+  patrol = null;
+  rallyZone.visible = false;
+  for (const m of mobs) {
+    delete m.duel;
+    delete m.slipped;
+  }
+  for (const { o } of defenders) o.visible = false;
+}
+function rally(p) {
+  if (state !== "fight" || rallyCooldown > 0) return;
+  const d = nearestRoad(p),
+    center = at(d);
+  if (center.distanceTo(p) > 2.5) {
+    tone(187, 104, 0.14);
+    return;
+  }
+  dismissPatrol();
+  rallyCooldown = 26;
+  patrol = {
+    d,
+    left: 11,
+    units: defenders.map((_, j) => ({
+      hp: 5,
+      cd: 0.26 + j * 0.046,
+      counter: 0.81,
+      x: center.x,
+      z: center.z,
+    })),
+  };
+  burst(center, "!#6affe0", 18, 1.6);
+  tone(340, 690, 0.23);
+  clear();
+  saveRun();
+}
+// The creep holds the soldier index. The index survives mob sorting and saves.
+function patrolTick(dt) {
+  rallyCooldown = Math.max(0, rallyCooldown - dt);
+  if (!patrol) return;
+  if ((patrol.left -= dt) <= 0) return dismissPatrol();
+  const { units, d } = patrol,
+    center = at(d),
+    pairs = Array(5).fill(null);
+  for (const m of mobs) {
+    if (m.duel == null) continue;
+    if (
+      m.hp <= 0 ||
+      !units[m.duel]?.hp ||
+      Math.abs(m.d - d) > troopRadius ||
+      pairs[m.duel]
+    )
+      delete m.duel;
+    else pairs[m.duel] = m;
+  }
+  for (const m of mobs) {
+    if (
+      m.duel != null ||
+      m.slipped ||
+      m.hp <= 0 ||
+      airborne(m) ||
+      Math.abs(m.d - d) > troopRadius ||
+      m.windup > 0
+    )
+      continue;
+    const j = units.findIndex((u, i) => u.hp > 0 && !pairs[i]);
+    if (j < 0) {
+      m.slipped = true;
+      continue;
+    }
+    // Stagger incoming duels along the road so a column cannot stack
+    // all five creep meshes on the same point at the zone entrance.
+    if (
+      patrol.left < 10.65 &&
+      pairs.some((n) => n && Math.abs(n.d - m.d) < 0.93)
+    )
+      continue;
+    m.duel = j;
+    pairs[j] = m;
+    units[j].counter = 0.78;
+    units[j].cd = 0.25;
+  }
+  units.forEach((u, j) => {
+    if (!u.hp) return;
+    const m = pairs[j],
+      p = m ? at(m.d) : center,
+      a = m ? (j % 2 ? 1 : -1) * 1.3 + j * 0.67 : (j * tau) / 5;
+    const r = m ? (m.k === 5 ? 1.42 : 0.87) : 1.16;
+    const dx = p.x + r * sin(a) - u.x,
+      dz = p.z + r * cos(a) - u.z;
+    const step = clamp((dt * 11) / Math.max(0.01, Math.hypot(dx, dz)));
+    u.x += dx * step;
+    u.z += dz * step;
+    if (!m || Math.hypot(dx, dz) > 0.32) return;
+    if ((u.cd -= dt) <= 0) {
+      u.cd = 0.79;
+      damage(m, 6 + wave * 0.35, 20);
+      burst(lift(p, 0.48), "!#ffeb96", 3, 0.36);
+    }
+    if (m.hp > 0 && m.root <= 0 && (u.counter -= dt) <= 0) {
+      u.counter = 0.91;
+      u.hp = Math.max(0, u.hp - (m.k === 5 ? 3 : m.k === 2 ? 2 : 1));
+      burst(
+        V(u.x, 0.76, u.z),
+        u.hp ? "!#ff904d" : "!#69ffe2",
+        u.hp ? 3 : 10,
+        0.49,
+      );
+      if (!u.hp) delete m.duel;
+    }
+  });
+  if (units.every((u) => !u.hp)) dismissPatrol();
+}
+function drawPatrol() {
+  if (!patrol) return;
+  rallyZone.visible = true;
+  rallyZone.position.copy(at(patrol.d));
+  rallyZone.position.y = 0.29;
+  patrol.units.forEach((u, i) => {
+    const { o, bar } = defenders[i];
+    o.visible = u.hp > 0;
+    if (!o.visible) return;
+    const foe = mobs.find((m) => m.duel === i),
+      dest = at(foe?.d ?? patrol.d);
+    const swing = foe ? clamp((u.cd - 0.52) / 0.27) : 0;
+    o.position.set(u.x, 0.2 + Math.max(0, patrol.left - 10.65) * 6, u.z);
+    o.rotation.y = Math.atan2(dest.x - u.x, dest.z - u.z);
+    o.children[0].rotation.x = foe && u.counter > 0.74 ? -0.38 : 0.08;
+    o.children[1].rotation.x = -0.66 + 2.53 * swing;
+    bar.scale.x = (0.65 * u.hp) / 5;
+    bar.rotation.y = -o.rotation.y;
+  });
+}
+
 function meteorStrike(p) {
-  meteor = Math.max(7, 22 - 3 * perks[2]);
+  meteor = meteorDelay();
   let g = cast(p, 0.65, (o, t) => {
     o.children[0].position.set(4 * (1 - t), 12 * (1 - t), 0);
     o.children[0].rotation.y = t * 8;
@@ -7001,6 +7595,7 @@ function meteorStrike(p) {
 function tick(dt) {
   sim += dt;
   meteor = Math.max(0, meteor - dt);
+  patrolTick(dt);
   delay -= dt;
   if (state === "rest" && delay <= 0) next();
   if (queue && delay <= 0) {
@@ -7012,10 +7607,12 @@ function tick(dt) {
     );
   }
   for (let m of mobs) {
+    if (m.hp <= 0) continue;
     m.root -= dt;
     m.wet -= dt;
     m.exposed -= dt;
     if (m.burn > 0) {
+      score += Math.max(0, Math.min(m.hp, m.dot * dt));
       m.hp -= m.dot * dt;
       m.burn -= dt;
       if (m.burn <= 0) m.dot = 0;
@@ -7026,11 +7623,12 @@ function tick(dt) {
     const before = m.d;
     m.d +=
       dt *
-      (m.root > 0 || (m.windup > 0 && m.k === 5) ? 0 : m.v) *
+      (m.duel != null || m.root > 0 || (m.windup > 0 && m.k === 5) ? 0 : m.v) *
       (m.slow > 0 ? (m.k === 5 ? 0.73 : 0.44) : 1);
     m.o.position.copy(at(m.d));
     const blocked = intercept(m, before, dt, towers);
-    if (m.d < length && (!blocked || m.windup > 0)) enemyAI(m, dt);
+    if (m.duel == null && m.d < length && (!blocked || m.windup > 0))
+      enemyAI(m, dt);
     if (m.d >= length) {
       let loss =
           m.k === 5
@@ -7071,7 +7669,7 @@ function tick(dt) {
     t.cd = roster[k][5];
     t.p = at(
       m.d +
-        (m.root > 0 || (m.k === 5 && m.windup > 0)
+        (m.duel != null || m.root > 0 || (m.k === 5 && m.windup > 0)
           ? 0
           : m.v * (m.slow > 0 ? 0.12 : 0.27)),
     );
@@ -7104,6 +7702,8 @@ function tick(dt) {
       localStorage.setItem("sunfall.best", best);
     } catch {}
     waveXP();
+    dismissPatrol();
+    if (selected === 98) selected = -1;
     state = "rest";
     delay = 7;
     cash += 25;
@@ -7138,15 +7738,21 @@ function blessing() {
     [
       "War drums  ·  +17% damage",
       perks[1] < 6 ? "Far sight  ·  +0.52 range" : "Supply drop  ·  +180 gold",
-      perks[2] < 5
-        ? "Starfall  ·  −3s Meteor cooldown"
+      perks[2] < starfallLimit
+        ? "Starfall · " +
+          meteorDelay() +
+          "s → " +
+          (meteorDelay() - 3) +
+          "s (" +
+          (perks[2] + 1) +
+          "/3)"
         : "Salvage  ·  +220 gold",
     ].map((s, i) => [
       s,
       () => {
         autoBless = 0;
         if (i === 1 && perks[i] >= 6) cash += 180;
-        else if (i === 2 && perks[i] >= 5) cash += 220;
+        else if (i === 2 && perks[i] >= starfallLimit) cash += 220;
         else perks[i]++;
         hud();
       },
@@ -7163,7 +7769,9 @@ function finish() {
       wave +
       " reached · " +
       kills +
-      " enemies defeated<br>Best completed wave · " +
+      " enemies defeated · " +
+      Math.floor(score) +
+      " points<br>Best completed wave · " +
       best,
     [
       [
@@ -7237,9 +7845,9 @@ function pause(help = false) {
   dialog(
     help ? "FIELD GUIDE" : "PAUSED",
     help
-      ? "Endless defense. Bosses arrive every fifth wave. Pick a hero and a + pad to recruit. Clear waves 2, 4, 7 and 10 to unlock upgrades. Select a hero and spend gold to level up. Each XP gives 15% off, up to 30%. Enemies evolve at waves 4, 8, 12 and 16. Bosses gain a level every five waves. Change difficulty from the top bar. Changes during battle start next wave. Level 5 unlocks mastery. Shields recharge each wave and prevent stuns within range. The strongest shield of each element contributes. Forge discoveries are saved in this browser when storage is available.<br><br>Goro shatters chilled foes for 65% bonus damage. Yuki raises slowing ice. Raijin chains lightning across four targets. Kage alternates dashes and shuriken throws. Cyan wing marks identify flyers. Melee heroes throw weapons at them, even up close. Bara and Kuro build walls. Heavy creeps break them faster, and flying enemies pass above them.<br><br>Meteor cancels boss attacks during red warnings. Broken suits reboot after 4 seconds. Shields reduce incoming damage. Spend gold in Supplies. Choose a blessing every 3 waves. Best clear · " +
+      ? "Endless defense. Bosses arrive every fifth wave. Pick a hero and a + pad to recruit. Clear waves 2, 4, 7 and 10 to unlock upgrades. Select a hero and spend gold to level up. Each XP gives 15% off, up to 30%. Enemies evolve at waves 4, 8, 12 and 16. Bosses gain a level every five waves. Change difficulty from the top bar. Changes during battle start next wave. Level 5 unlocks mastery. Shields recharge each wave and prevent stuns within range. The strongest shield of each element contributes. Forge discoveries are saved in this browser when storage is available.<br><br>Goro shatters chilled foes for 65% bonus damage. Yuki raises slowing ice. Raijin chains lightning across four targets. Kage alternates dashes and shuriken throws. Cyan wing marks identify flyers. Melee heroes throw weapons at them, even up close. Bara and Kuro build walls. Heavy creeps break them faster, and flying enemies pass above them.<br><br>Meteor cancels boss attacks during red warnings. Starfall lowers its cooldown from 22s to a minimum of 13s. Press R and click a road to deploy five soldiers for up to 11s. Each holds one ground enemy. Reinforcements recharge in 26s. Broken suits reboot after 4 seconds. Shields reduce incoming damage. Spend gold in Supplies. Choose a blessing every 3 waves. Best clear · " +
           best +
-          ".<br><br>1–8 recruit · F forge · M meteor · Esc cancel · Space pause<br>Drag to pan · Wheel to zoom · Q / E rotate"
+          ".<br><br>1–8 recruit · F forge · M meteor · R reinforcements · Esc cancel · Space pause<br>Drag to pan · Wheel to zoom · Q / E rotate"
       : "Sunfall Crossing &nbsp; • &nbsp; Wave " + (wave || 1),
     [["Resume", () => {}]],
   );
@@ -7259,8 +7867,9 @@ function clear() {
 }
 function choose(k) {
   if (k < 8) page(Math.floor(k / 4));
+  if (k === 98 && (state !== "fight" || rallyCooldown > 0)) return;
   if (k === 99 && (state === "ready" || meteor > 0)) return;
-  if (slot >= 0 && !towers[slot] && k < 99) {
+  if (slot >= 0 && !towers[slot] && k < 98) {
     if (cash < roster[k][3]) {
       tip.textContent =
         "Pad selected · Need " + (roster[k][3] - cash) + " more gold";
@@ -7356,6 +7965,8 @@ function hud() {
       clear();
     });
   } else if (slot !== -1) tip.append("Pad selected · Pick a hero below");
+  else if (selected === 98)
+    tip.append("Choose a road · 5 soldiers hold 5 ground enemies");
   else if (selected === 99) tip.append("Choose where the meteor lands");
   else if (selected >= 0)
     tip.append(
@@ -7375,6 +7986,9 @@ function hud() {
     btn(tip, "Next wave", next, "gold");
   }
   if (slot !== -1 || selected !== -1) btn(tip, "×", clear);
+  rallyButton.hidden = state === "ready";
+  support.classList.toggle("battle", state !== "ready");
+  rallyButton.classList.toggle("active", selected === 98);
   action.className =
     state === "ready" ? "gold" : selected === 99 ? "active" : "";
   if (state !== "ready") {
@@ -7439,6 +8053,7 @@ window.onkeydown = (e) => {
   if (k === "escape") clear();
   if (k === " ") pause();
   if (k === "f") lab();
+  if (k === "r") choose(98);
   if (/^[1-8m]$/.test(k)) choose(k === "m" ? 99 : +k - 1);
   if (k === "q" || k === "e") {
     yaw += k === "q" ? -0.2 : 0.2;
@@ -7530,7 +8145,7 @@ canvas.onpointermove = (e) => {
     return;
   }
   canvas.style.cursor =
-    selected === 99 ? "crosshair" : near(hover) >= 0 ? "pointer" : "grab";
+    selected >= 98 ? "crosshair" : near(hover) >= 0 ? "pointer" : "grab";
 };
 canvas.onpointerleave = () => (hover = null);
 canvas.onpointercancel = () => (drag = null);
@@ -7540,6 +8155,7 @@ canvas.onpointerup = (e) => {
   if (skip || paused) return;
   let p = pointer(e),
     i = near(p);
+  if (selected === 98) return rally(p);
   if (selected === 99) {
     meteorStrike(p);
     return;
@@ -7604,17 +8220,23 @@ function draw() {
     padFocus.position.y = 0.42;
     padFocus.scale.setScalar(1 + 0.035 * sin(anim * 5));
   }
-  padHover.visible = h >= 0 && h !== slot && selected !== 99;
+  padHover.visible = h >= 0 && h !== slot && selected < 98;
   if (padHover.visible) {
     padHover.position.copy(pads[h]);
     padHover.position.y = 0.39;
   }
   range.visible = false;
-  if (selected === 99 && hover) {
+  if (selected === 98 && hover) {
+    const dest = at(nearestRoad(hover));
+    range.visible = dest.distanceTo(hover) <= 2.5;
+    range.position.copy(dest);
+    range.position.y = 0.38;
+    range.scale.setScalar(troopRadius);
+  } else if (selected === 99 && hover) {
     range.visible = true;
     range.position.copy(hover);
     range.scale.setScalar(3.42);
-  } else if (idx >= 0 && (t || (selected >= 0 && selected < 99))) {
+  } else if (idx >= 0 && (t || (selected >= 0 && selected < 98))) {
     range.visible = true;
     range.scale.setScalar(radius(t || { k: selected, lv: 1 }));
     range.position.copy(pads[idx]);
@@ -7654,6 +8276,15 @@ function draw() {
         .clone()
         .sub(at(d));
     poseFoe(m, v, sim);
+    const rival = patrol?.units[m.duel];
+    if (rival) {
+      o.rotation.y = Math.atan2(rival.x - o.position.x, rival.z - o.position.z);
+      const jab = clamp((rival.counter - 0.66) / 0.25);
+      body.rotation.x += 0.48 * jab;
+      l.rotation.x = r.rotation.x = -1.83 * jab;
+      o.position.x += (rival.x - o.position.x) * 0.29 * jab;
+      o.position.z += (rival.z - o.position.z) * 0.29 * jab;
+    }
     m.el.hidden = !airborne(m) && m.hp >= m.max && m.ward <= 0;
     move(m.el, o.position, k === 5 ? 2.63 : 1.37 * o.scale.x);
     m.el.firstChild.style.width = (100 * m.hp) / m.max + "%";
@@ -7668,7 +8299,23 @@ function draw() {
               ? "#65eaff"
               : "#ff4265";
   }
+  drawPatrol();
+  const points = Math.floor(score).toLocaleString("en-US");
+  if ($("#score").textContent !== points) $("#score").textContent = points;
   if (state !== "ready") {
+    const msgR = patrol
+      ? patrol.units.filter((u) => u.hp).length +
+        " alive · " +
+        Math.ceil(patrol.left) +
+        "s"
+      : rallyCooldown > 0
+        ? Math.ceil(rallyCooldown) + "s"
+        : state === "fight"
+          ? "Ready · R"
+          : "Next wave";
+    const label = rallyButton.querySelector("small");
+    if (label.textContent !== msgR) label.textContent = msgR;
+    rallyButton.disabled = state !== "fight" || rallyCooldown > 0;
     let el = action.querySelector("small"),
       msg =
         meteor > 0 ? "Charging  ·  " + Math.ceil(meteor) + "s" : "Ready  ·  M";
@@ -7772,6 +8419,9 @@ function saveRun() {
       perks,
       boost,
       kills,
+      score,
+      rallyCooldown,
+      patrol,
       autoBless,
       shelf,
       towers: towers.map((tower) => {
@@ -7823,6 +8473,10 @@ function restoreRun() {
       boost,
       kills,
     } = data);
+    score = data.score ?? 0;
+    rallyCooldown = data.rallyCooldown ?? 0;
+    patrol = data.patrol ?? null;
+    perks[2] = Math.min(starfallLimit, perks[2]);
     difficulty = modes[data.difficulty] ? data.difficulty : 0;
     nextDifficulty = modes[data.nextDifficulty]
       ? data.nextDifficulty

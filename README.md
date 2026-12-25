@@ -47,6 +47,10 @@ Clear waves **2, 4, 7 and 10** to unlock hero levels **2, 3, 4 and 5** for this 
 
 A red marker under a hero means a boss is winding up an attack. Aim Meteor at the boss to interrupt it. A broken suit reboots in four seconds. Shield heroes protect nearby teammates, and the Supplies menu lets you spend spare gold on repairs or team damage.
 
+**Reinforcements** hold a stretch of road for up to 11 seconds. Choose **Reinforce** or press **R**, then click the road. Five soldiers each engage one ground enemy. Other enemies can slip through while all five are busy. Armored enemies and bosses break through faster. The squad recharges in 26 seconds, independently of Meteor.
+
+**Starfall** can shorten Meteor's cooldown three times, from 22 to 19, 16 and finally 13 seconds. After that, the shrine offers gold in its place.
+
 A cyan wing beside a health bar marks a flying enemy. Watch for Kage’s shuriken, Kazan’s spinning hammer and Tetsu’s shield throws, even at close range.
 
 ![A boss wave at Sunfall Crossing](docs/battle.png)
@@ -57,6 +61,7 @@ A cyan wing beside a health bar marks a flying enemy. Watch for Kage’s shurike
 | 1–8 | Choose a starting hero |
 | F | Open the Element Forge |
 | M | Aim Meteor, then click to strike |
+| R | Deploy five reinforcements on the road during a wave |
 | Space / Esc | Pause or resume / cancel selection |
 | Drag / scroll / Q and E | Pan / zoom / rotate the battlefield |
 
@@ -73,6 +78,14 @@ Enemy attacks depend on the distance to their primary target when they start win
 ![Level 5 Nyx attacking three heroes with Storm Lance](docs/nyx.png)
 
 ## Combat
+
+The **PTS** counter tracks enemy health removed, including damage over time. Hits earn no points for excess damage or practice targets. Base attack power rises through 100%, 129%, 166%, 207% and 310% before armor and special effects.
+
+Kazan combines a hammer strike with fire. Watch the horizontal cinder swing at level 2, the rising strike at level 3, the split ground at level 4 and the volcanic eruption at level 5.
+
+![Kazan erupting a volcano in the Skills preview](docs/volcano.png)
+
+Kage's fusions carry his shadow copies into new attacks. Yoru sends them along lightning arcs, Kuro vaults them over a molten fault, and Yuna summons up to five fighters from ice mirrors.
 
 Each of the 24 heroes has five named attacks. Try Enji at level 1 for a single palm jet, level 3 for twin streams, and level 5 for a phoenix diving into the pack. Goro’s hammer sends a fan of rubble at level 2 and three rolling fault lines at level 5.
 
