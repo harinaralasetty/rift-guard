@@ -12,6 +12,15 @@ The game automatically saves your active defense every three seconds of game tim
 
 Saves stay in your browser. Clearing site data removes them, and private browsing may discard them when you close the window. The downloaded game and the online game have separate saves.
 
+### Main menu and resets
+
+Choose **Main menu** on the battlefield or pause screen to save and leave the action. **Resume wave** continues the same defense.
+
+- **Restart run** returns you to the starting lineup and gold while keeping your best wave and Forge discoveries.
+- **Reset all progress** also clears your best wave and discoveries for this game in the current browser.
+
+Both options ask for confirmation. Choose **Cancel** or press **Esc** to keep your progress.
+
 ## Play offline
 
 1. [Download the game](https://github.com/harinaralasetty/rift-guard/raw/refs/heads/main/index.html) and save it as `index.html`.

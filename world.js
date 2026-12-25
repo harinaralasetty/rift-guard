@@ -4790,7 +4790,9 @@ function preview(k = 0) {
     "s</b></span></div>";
   $("#hangar").style.setProperty("--accent", roster[k][2]);
   $("#begin").textContent =
-    state === "ready" ? "Start wave  /  Enter" : "Back to battle";
+    state === "ready"
+      ? "Start wave  /  Enter"
+      : "Resume wave " + wave + "  /  Enter";
   $("#return").hidden = state !== "ready";
   if (wasTrying) toggleRange(true);
 }
@@ -6449,6 +6451,9 @@ function buy(i, k, free = false) {
 }
 function reset() {
   autoBless = 0;
+  queue = "";
+  delay = sim = lastSaved = shake = 0;
+  difficulty = nextDifficulty;
   $("#boss").hidden = true;
   $("#alert").textContent = "";
   for (let t of towers) if (t) t.o.removeFromParent();
@@ -6747,7 +6752,64 @@ function finish() {
       ],
     ],
   );
+  addMenuButton();
 }
+function mainMenu() {
+  if (display) exitBay();
+  if (state === "end") reset();
+  else saveRun();
+  paused = false;
+  veil.replaceChildren();
+  preview();
+}
+function addMenuButton() {
+  const panel = veil.firstChild;
+  panel.classList.add("withMenu");
+  btn(panel, "Main menu", mainMenu);
+}
+function confirmReset(all) {
+  const modal = $("#confirmReset");
+  const title = all ? "Reset all progress" : "Restart run";
+  $("#resetTitle").textContent = title + "?";
+  $("#resetInfo").textContent = all
+    ? "Erase your run, best wave and all Forge discoveries for this game in this browser? This cannot be undone."
+    : "Return to wave 1 with the starting heroes and gold? Your best wave and Forge discoveries will stay unlocked.";
+  const confirm = $("#applyReset");
+  confirm.textContent = title;
+  confirm.onclick = () => {
+    modal.close();
+    exitBay();
+    if (all) {
+      known.clear();
+      best = 0;
+      difficulty = nextDifficulty = 0;
+      speed = 1;
+      $("#speed").textContent = "1×";
+    }
+    trialLevel = foeLevel = 1;
+    trialRange = foeDistance = 1;
+    reset();
+    $("#home").click();
+    try {
+      localStorage.removeItem(runKey);
+      if (all) {
+        localStorage.removeItem("sunfall.best");
+        localStorage.removeItem("sunfall.alchemy");
+      }
+    } catch {
+      window.alert(
+        "The game restarted, but this browser blocked access to saved progress.",
+      );
+    }
+    if (!all) saveRun();
+    preview();
+  };
+  modal.showModal();
+}
+$("#cancelReset").onclick = () => $("#confirmReset").close();
+$("#menu").onclick = $("#backMenu").onclick = mainMenu;
+$("#restart").onclick = () => confirmReset(false);
+$("#erase").onclick = () => confirmReset(true);
 function pause(help = false) {
   dialog(
     help ? "FIELD GUIDE" : "PAUSED",
@@ -6758,6 +6820,7 @@ function pause(help = false) {
       : "Sunfall Crossing &nbsp; • &nbsp; Wave " + (wave || 1),
     [["Resume", () => {}]],
   );
+  addMenuButton();
 }
 function btn(p, name, fn, cls = "") {
   let e = document.createElement("button");
@@ -6908,6 +6971,7 @@ $("#sound").onclick = (e) => {
 };
 document.addEventListener("pointerdown", wake);
 window.onkeydown = (e) => {
+  if ($("#confirmReset").open) return;
   let k = e.key.toLowerCase();
   if (e.repeat) return;
   if (k === " " || k === "enter") e.preventDefault();
@@ -6931,7 +6995,8 @@ window.onkeydown = (e) => {
   }
   if (paused) {
     if (
-      veil.querySelectorAll("button").length === 1 &&
+      (veil.querySelectorAll("button").length === 1 ||
+        veil.querySelector(".withMenu")) &&
       [" ", "enter", "escape"].includes(k)
     )
       veil.querySelector("button").click();
@@ -7335,12 +7400,14 @@ function restoreRun() {
     if (data.autoBless > 0) {
       blessing();
       autoBless = data.autoBless;
-    } else
+    } else {
       dialog(
         "RESUME DEFENSE",
         "Wave " + wave + " · " + hp + " hearts · " + cash + " gold",
         [["Resume · Enter", () => {}]],
       );
+      addMenuButton();
+    }
     return true;
   } catch {
     reset();

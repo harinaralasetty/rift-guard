@@ -384,3 +384,84 @@ body.foes #drill {
   opacity: 0.69;
   cursor: default;
 }
+#brand #menu {
+  margin-left: 1vw;
+  padding: 0.68vw 1vw;
+  border-radius: 0.38vw;
+  text-transform: uppercase;
+  font-size: 1.2vw;
+}
+#saveTools {
+  display: flex;
+  position: absolute;
+  left: 6%;
+  bottom: 3%;
+  gap: 0.65vw;
+}
+#hangar #saveTools button {
+  font-size: 1.1vw;
+  padding: 0.8vw 1vw;
+}
+#hangar #erase {
+  color: #ffac94;
+}
+#backMenu,
+.practice #saveTools,
+#hangar #return[hidden] {
+  display: none;
+}
+.practice #backMenu {
+  display: flex;
+}
+#confirmReset {
+  color: #eff6fa;
+  border: 1px solid #546679;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #203345, #0d1721);
+  padding: clamp(18px, 2.5vw, 40px);
+  width: min(80vw, 420px);
+  font: 15px/1.55 I;
+}
+#confirmReset::backdrop {
+  background: #050d19c9;
+  backdrop-filter: blur(7px);
+}
+#confirmReset small {
+  font: 12px I;
+  letter-spacing: 0.11em;
+  color: #f0b779;
+}
+#confirmReset h2 {
+  font: 38px/1.1 B;
+  margin: 14px 0;
+  text-transform: uppercase;
+}
+#confirmReset .flex {
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 25px;
+}
+#confirmReset button {
+  font: 18px B;
+  padding: 9px 15px;
+  border-radius: 6px;
+}
+#applyReset {
+  background: #a23b31;
+  border-color: #ff947a;
+}
+.withMenu button:last-child {
+  margin-top: 0.8vw;
+}
+@media (max-aspect-ratio: 1/1) {
+  #saveTools {
+    bottom: 1.7%;
+    left: 6%;
+  }
+  #hangar #saveTools button {
+    font-size: 1.8vw;
+  }
+  #hangar .hint {
+    display: none;
+  }
+}
