@@ -10,7 +10,7 @@ Rift Guard is a 3D tower defense game that runs offline in a browser. Defend Sun
 2. Open the downloaded file in a modern browser with WebGL 2 enabled.
 3. Press **Enter** to start. To plan your defense first, choose **View map**.
 
-The single HTML file includes the game, 3D models, sounds and fonts. It needs no server or account. Forge discoveries and your best completed wave are saved in browser storage when available.
+The single HTML file includes the game, 3D models, sounds and fonts. It needs no server or account. The game saves your run, Forge discoveries and best completed wave in browser storage when available. Reopen the same file or URL in the same browser to resume. Effects and projectiles in flight are temporary and may disappear on reload.
 
 ## Your first run
 
@@ -32,6 +32,27 @@ A red marker under a hero means a boss is winding up an attack. Aim Meteor at th
 In the armor viewer, use **Try attacks** and **1–5** to compare skills at each level. Choose **Enemies** to preview all five creeps and three bosses. Use the arrow keys to browse.
 
 ![Nyx using Sky Harpoon against three heroes](docs/nyx.png)
+
+## Fusion guide
+
+Select a deployed hero and click **Fuse**. The battle pauses while you compare partners. Open **Stats & level powers** for the full progression. **Evolve** costs the price difference and keeps the hero's pad, level and XP. The partner is an element, so you never need to sacrifice another hero. If a partner needs its own recipe, use **Mix … Free** first.
+
+![Yuki's fusion choices showing Blizzard and Aurora with their powers and costs](docs/fusion.png)
+
+| Elements | Result | Power |
+| --- | --- | --- |
+| Earth + Fire | Kazan · Magma | Erupts under enemies and burns through armor |
+| Thunder + Water | Arashi · Tempest | Drenches enemies and strikes them with lightning |
+| Ice + Water | Fuyu · Blizzard | Freezes groups and leaves them chilled |
+| Grove + Steel | Bara · Thorns | Roots enemies and shields the crystal |
+| Thunder + Shadow | Yoru · Eclipse | Executes weakened non-boss enemies |
+| Fire + Water | Kiri · Steam | Drenches enemies and strips armor |
+| Ice + Thunder | Hikari · Aurora | Chills enemies and amplifies thunder damage |
+| Water + Steel | Gin · Quicksilver | Cuts through armor and knocks enemies back |
+| Magma + Shadow | Kuro · Obsidian | Burns enemies and shields the crystal |
+| Tempest + Grove | Ame · Monsoon | Binds, drenches and shocks enemies |
+| Grove + Fire | Akane · Wildfire | Spreads fire to neighboring enemies |
+| Aurora + Steel | Rei · Prism | Freezes, shocks and shields the crystal |
 
 ## Build from source
 

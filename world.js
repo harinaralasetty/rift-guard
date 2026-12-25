@@ -1826,11 +1826,111 @@ function transform(i, k, cost) {
   tone(370, 1320, 0.52);
   hud();
 }
-function lab(first = -1) {
+function discover(k) {
+  if (k < 8 || known.has(k)) return true;
+  known.add(k);
+  tone(350, 1400, 0.59, "triangle", 0.17);
+  try {
+    localStorage.setItem("sunfall.alchemy", JSON.stringify([...known]));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function formula(k) {
+  return (
+    recipes[k - 8].map((n) => elements[n]).join(" + ") + " → " + elements[k]
+  );
+}
+function fusionChoices(i) {
+  const base = towers[i],
+    first = base.k,
+    lv = base.lv;
   paused = true;
-  let pair = first < 0 ? [] : [first],
+  function close() {
+    veil.replaceChildren();
+    paused = false;
+    hud();
+  }
+  const choices = recipes.flatMap((pair, j) =>
+    pair.includes(first) ? [j + 8] : [],
+  );
+  function render() {
+    veil.innerHTML = `<section id="lab" class="choices" role="dialog" aria-label="Fusion options">
+    <div class="flex heading"><b>FUSE ${roster[first][0].toUpperCase()}</b>
+    <span>${elements[first]} · Lv ${lv} · ${base.xp} XP</span><strong>${cash} gold</strong></div>
+    <p>Battle paused. Evolve this hero on the same pad and keep its level and XP. Partners are elements. You don’t need to buy or sacrifice another hero.</p>
+    <div class="routes"></div></section>`;
+    const h = $(".heading"),
+      list = $(".routes");
+    btn(h, "All recipes", () => lab(-1, true));
+    btn(h, "×", close, "close").setAttribute("aria-label", "Close");
+    if (!choices.length) {
+      list.innerHTML = `<div class="finalForm"><img src="${photos[first]}" alt=""><div><b>${roster[first][0]} · Final form</b><p>${talents[first]}</p>
+      <p>No further fusion is available. ${lv === 5 ? "This hero is also at maximum level." : "Use Train or earn wave XP to unlock " + paths[first][lv] + ". " + traits[first][lv - 1]}</p></div></div>`;
+      btn(list, "Back to hero", close, "gold");
+      return;
+    }
+    for (const k of choices) {
+      const partner = recipes[k - 8].find((n) => n !== first),
+        missing = partner >= 8 && !known.has(partner);
+      const [name, skill, color, cost, range, cd, power] = roster[k],
+        delta = cost - roster[first][3];
+      const row = document.createElement("div");
+      row.className = "route";
+      row.style.setProperty("--c", color);
+      row.innerHTML = `<div class="partner"><img src="${photos[partner]}" alt=""><div><small>ADD</small><b>${elements[partner]}</b><small>${roster[partner][0]}</small></div></div>
+      <span class="arrow">→</span><img class="result" src="${photos[k]}" alt="">
+      <div class="power"><b>${name} · ${elements[k]}</b> <em>${skill}</em><p>${talents[k]}</p>
+      <details><summary>Stats & level powers</summary>
+      <p>Base power ${power} · Range ${range} · Recovery ${cd}s${guard(k) ? " · Shield at Lv " + lv + " +" + shieldPower({ k, lv }) : ""}</p>
+      ${traits[k].map((text, j) => `<div class="${j + 2 <= lv ? "earned" : ""}">Lv ${j + 2} · ${paths[k][j + 1]} — ${text}</div>`).join("")}</details></div>
+      <div class="purchase"><small>${elements[first]} + ${elements[partner]}</small></div>`;
+      list.append(row);
+      const buy = row.querySelector(".purchase");
+      if (missing) {
+        buy.insertAdjacentHTML(
+          "beforeend",
+          `<small>First mix ${formula(partner)}</small>`,
+        );
+        btn(buy, "Mix " + elements[partner] + " · Free", () => {
+          discover(partner);
+          render();
+        });
+        buy.insertAdjacentHTML(
+          "beforeend",
+          `<small>Then ${delta} gold to evolve</small>`,
+        );
+      } else {
+        const evolve = btn(
+          buy,
+          "Evolve · " + delta + " gold",
+          () => {
+            if (towers[i] !== base || base.k !== first || cash < delta) return;
+            discover(k);
+            close();
+            transform(i, k, delta);
+            saveRun();
+          },
+          "gold",
+        );
+        evolve.disabled = cash < delta;
+        if (evolve.disabled)
+          buy.insertAdjacentHTML(
+            "beforeend",
+            `<small>Need ${delta - cash} more gold</small>`,
+          );
+      }
+    }
+  }
+  render();
+}
+
+function lab(first = -1, book = false) {
+  if (first >= 0) return fusionChoices(slot);
+  paused = true;
+  let pair = [],
     result = -1,
-    book = false,
     notice = "";
   function close() {
     paused = false;
@@ -1851,13 +1951,7 @@ function lab(first = -1) {
       } else {
         result = ix + 8;
         notice = known.has(result) ? "Known fusion" : "New discovery!";
-        known.add(result);
-        tone(350, 1400, 0.59, "triangle", 0.17);
-        try {
-          localStorage.setItem("sunfall.alchemy", JSON.stringify([...known]));
-        } catch {
-          notice += " • This session only";
-        }
+        if (!discover(result)) notice += " • This session only";
       }
     }
     render();
@@ -1892,21 +1986,26 @@ function lab(first = -1) {
     btn(h, "×", close, "close");
     if (book) {
       for (let [i, [a, b]] of recipes.entries()) {
-        let k = i + 8,
-          found = known.has(k),
-          e = btn(grid, "", () => {
-            pair = [a];
-            book = false;
-            pickHero(b);
-          });
-        e.disabled = !found;
+        const k = i + 8;
+        const missing = [a, b].find((n) => n >= 8 && !known.has(n));
+        const e = btn(grid, "", () => {
+          const [left, right] =
+            missing === undefined ? [a, b] : recipes[missing - 8];
+          pair = [left];
+          book = false;
+          pickHero(right);
+        });
         e.innerHTML =
           "<small>" +
-          elements[a] +
-          " + " +
-          (found ? elements[b] : "?") +
+          formula(k) +
           "</small>" +
-          (found ? elements[k] : "Undiscovered");
+          roster[k][0] +
+          " · " +
+          roster[k][1] +
+          (missing === undefined
+            ? ""
+            : "<small>Mix " + elements[missing] + " first</small>");
+        e.title = talents[k];
       }
       grid.className = "book";
     } else
@@ -3693,6 +3792,11 @@ function executeFoe(m) {
   m.recoil = 0.48;
   m.wait = id >= 5 ? (enraged ? 3.7 : 5.1) : [5.7, 6.2, 7.2, 6.6, 7.5][id];
 }
+function markTargets(m) {
+  m.warning = group(fxParent);
+  for (let i of m.aim)
+    hoop(m.warning, "!#ff3047", pads[i].x, 0.52, pads[i].z, 1.02, 0.048);
+}
 function enemyAI(m, dt) {
   let { id } = m,
     big = id >= 5;
@@ -3755,9 +3859,7 @@ function enemyAI(m, dt) {
       ? 0.72
       : 0.43;
   if (big) {
-    m.warning = group(fxParent);
-    for (let i of m.aim)
-      hoop(m.warning, "!#ff3047", pads[i].x, 0.52, pads[i].z, 1.02, 0.048);
+    markTargets(m);
     tone(105, 364, 0.57, "triangle", 0.09);
   }
 }
@@ -4451,6 +4553,7 @@ function blessing() {
 }
 function finish() {
   state = "end";
+  saveRun();
   tone(240, 35, 0.87);
   dialog(
     "THE CRYSTAL FELL",
@@ -4573,7 +4676,7 @@ function hud() {
       preview(t.k);
       toggleRange(true);
     });
-    btn(tip, "Fuse", () => lab(t.k));
+    btn(tip, "Fuse", () => fusionChoices(slot));
     btn(tip, "Sell  +" + sell, () => {
       cash += sell;
       t.o.removeFromParent();
@@ -4906,6 +5009,7 @@ function frame(ms) {
       dt -= d;
     }
     draw();
+    if (sim - lastSaved >= 3) saveRun();
   }
   requestAnimationFrame(frame);
 }
@@ -4927,6 +5031,122 @@ $("#begin").onclick = () => exitBay(true);
 $("#return").onclick = () => exitBay();
 $("#detail").onclick = () => (closeView = !closeView);
 $("#suits").onclick = () => preview(towers[slot]?.k ?? shown);
+// Save plain simulation state only. Scene meshes and transient particles are rebuilt.
+const runKey = "sunfall.run.v1";
+let lastSaved = 0;
+function saveRun() {
+  try {
+    if (state === "end") {
+      localStorage.removeItem(runKey);
+      return;
+    }
+    const data = {
+      state,
+      wave,
+      cash,
+      hp,
+      meteor,
+      queue,
+      delay,
+      speed,
+      muted,
+      sim,
+      spentShield,
+      perks,
+      boost,
+      kills,
+      autoBless,
+      shelf,
+      towers: towers.map((tower) => {
+        if (!tower) return null;
+        const { o, p, victims, ...t } = tower;
+        return { ...t, p: p?.toArray() };
+      }),
+      mobs: mobs.map(({ o, el, warning, diveTo, ...m }) => ({
+        ...m,
+        diveTo: diveTo?.toArray(),
+      })),
+    };
+    localStorage.setItem(runKey, JSON.stringify(data));
+    lastSaved = sim;
+  } catch {
+    /* Private browsing and file URLs can restrict storage. */
+  }
+}
+function restoreRun() {
+  try {
+    const data = JSON.parse(localStorage.getItem(runKey));
+    if (
+      !data ||
+      !["ready", "fight", "rest"].includes(data.state) ||
+      !Number.isInteger(data.wave) ||
+      !Number.isFinite(data.cash) ||
+      !Number.isFinite(data.hp) ||
+      data.hp <= 0 ||
+      !Array.isArray(data.towers) ||
+      data.towers.length > pads.length ||
+      !Array.isArray(data.mobs)
+    )
+      return false;
+    for (const t of towers) if (t) t.o.removeFromParent();
+    towers = [];
+    ({
+      state,
+      wave,
+      cash,
+      hp,
+      meteor,
+      queue,
+      delay,
+      speed,
+      muted,
+      sim,
+      spentShield,
+      perks,
+      boost,
+      kills,
+    } = data);
+    data.towers.forEach((t, i) => {
+      if (!t) return;
+      buy(i, t.k, true);
+      Object.assign(towers[i], t, { p: t.p ? V(...t.p) : null });
+      towers[i].o.scale.setScalar(1 + 0.05 * (t.lv - 1));
+    });
+    for (const saved of data.mobs) {
+      spawn(saved.k, saved.d);
+      const m = mobs.at(-1);
+      Object.assign(m, saved, {
+        diveTo: saved.diveTo ? V(...saved.diveTo) : null,
+      });
+      if (m.k === 5 && m.windup > 0) markTargets(m);
+    }
+    page(data.shelf);
+    lastSaved = sim;
+    $("#speed").textContent = speed + "×";
+    $("#sound").innerHTML = icon(muted ? "off" : "sound");
+    hud();
+    if (state === "ready") return false;
+    draw();
+    if (data.autoBless > 0) {
+      blessing();
+      autoBless = data.autoBless;
+    } else
+      dialog(
+        "RESUME DEFENSE",
+        "Wave " + wave + " · " + hp + " hearts · " + cash + " gold",
+        [["Resume · Enter", () => {}]],
+      );
+    return true;
+  } catch {
+    reset();
+    return false;
+  }
+}
+window.addEventListener("pagehide", saveRun);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) saveRun();
+});
+
 reset();
-preview();
+if (!restoreRun()) preview();
 requestAnimationFrame(frame);
