@@ -4287,11 +4287,11 @@ function barrierAt(p) {
 function hurtSuit(i, n, slow = 0, stun = 0) {
   let t = towers[i];
   if (!t || t.down > 0) return;
-  const guard = t.squad?.units.find((u) => u.guard > 0);
-  if (guard) {
-    guard.guard--;
-    guard.hit = 0.16;
-    burst(V(guard.x, 0.67, guard.z), "!#ffab45", 6, 0.66);
+  const warrior = t.squad?.units.find((u) => u.guard > 0);
+  if (warrior) {
+    warrior.guard--;
+    warrior.hit = 0.16;
+    burst(V(warrior.x, 0.67, warrior.z), "!#ffab45", 6, 0.66);
     return;
   }
   if (!stage)
