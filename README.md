@@ -2,7 +2,7 @@
 
 Rift Guard is a 3D tower defense game that runs offline in a browser. Defend Sunfall Crossing with a team of elemental heroes. Every fifth wave brings a boss that can knock your heroes out of the fight.
 
-![Nyx using Sky Harpoon against three heroes](docs/nyx.png)
+![Enji and Goro defending the portal road during the first wave at Sunfall Crossing](docs/gameplay.png)
 
 ## Play
 
@@ -30,6 +30,8 @@ A red marker under a hero means a boss is winding up an attack. Aim Meteor at th
 | Drag / scroll / Q and E | Pan / zoom / rotate the battlefield |
 
 In the armor viewer, use **Try attacks** and **1–5** to compare skills at each level. Choose **Enemies** to preview all five creeps and three bosses. Use the arrow keys to browse.
+
+![Nyx using Sky Harpoon against three heroes](docs/nyx.png)
 
 ## Build from source
 
