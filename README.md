@@ -60,6 +60,8 @@ A red marker under a hero means a boss is winding up an attack. Aim Meteor at th
 
 In the armor viewer, use **Try attacks** and **1–5** to compare skills at each level. Select **Close**, **Mid**, or **Far** to replay the move at that distance. Choose **Enemies** to preview all five creeps and three bosses. Use the arrow keys to browse.
 
+Press **Space** to pause a skill, then use **Step** to advance one frame at a time. Use **Slow** to watch the windup and press **R** to replay the attack. Drag to rotate the camera or scroll to zoom. **Hide hits** clears the damage and status labels so you can see the movement underneath.
+
 ### Enemy evolution
 
 Creeps reach levels 2 through 5 on waves **4, 8, 12 and 16**. Bosses arrive at level 1 on wave 5 and gain a level every five waves, reaching level 5 on wave 25. Higher levels add abilities to the earlier attacks. The wave display shows the creep level, and each boss has its own level and attack countdown.

@@ -2037,7 +2037,7 @@ function skillDisplay(t, i) {
     }
   };
   const pillars = (col, n, h, spread = 1.7, shape = gem) => {
-    particles(
+    const spikes = particles(
       p,
       n,
       1.16,
@@ -2053,6 +2053,11 @@ function skillDisplay(t, i) {
       },
       true,
     );
+    if (stage) {
+      spikes.material.transparent = true;
+      spikes.material.opacity = 0.62;
+      spikes.material.depthWrite = false;
+    }
   };
   const flashes = (col, n = 3) => {
     for (const [j, m] of victims().slice(0, n).entries()) {
@@ -2072,6 +2077,7 @@ function skillDisplay(t, i) {
       const unit = group(g, 1.94 * sin(a), 0, 1.94 * cos(a));
       unit.rotation.y = a;
       if (kind === "tree") {
+        if (stage) unit.scale.setScalar(0.69);
         bar(unit, 0x65492a, [0, 0, 0], [0, 2.1, 0], 0.19, 0.48);
         for (let side of [-1, 1]) {
           bar(
@@ -4487,7 +4493,207 @@ function portrait(i) {
 let photos = models.map((_, i) => portrait(i));
 resize();
 // The training floor owns its targets, lights and transient meshes.
+// Preview playback stays independent of the battle clock and saved game.
+let frozen = false,
+  slowPreview = false,
+  viewOffset = 0,
+  magnification = 1;
+function playState(hold = false) {
+  frozen = hold;
+  $("#hold").textContent = hold ? "Play" : "Pause";
+  $("#hold").setAttribute("aria-pressed", String(hold));
+  $("#slow").setAttribute("aria-pressed", String(slowPreview));
+}
+$("#numbers").onclick = () => {
+  const off = $("#impacts").classList.toggle("quiet");
+  $("#numbers").textContent = off ? "Show hits" : "Hide hits";
+};
+$("#hold").onclick = () => playState(!frozen);
+$("#slow").onclick = () => {
+  slowPreview = !slowPreview;
+  playState(frozen);
+};
+$("#again").onclick = () =>
+  foeView ? enemyRange(foeIndex) : selectLevel(trialLevel);
+$("#stepFrame").onclick = () => {
+  playState(true);
+  if (foeView) playEnemy(1 / 30);
+  else showAttack(1 / (30 * 0.64));
+};
+$("#resetView").onclick = () => {
+  viewOffset = 0;
+  magnification = 1;
+};
+function frameTrial() {
+  const { cam } = stage;
+  const wall = !foeView && [11, 16].includes(shown);
+  const angle = (foeView ? 0.63 : wall ? 0.59 : 0.26) + viewOffset;
+  const ratio = innerWidth / innerHeight;
+  let span = trialRange === 2 ? 7.95 : 6.92;
+  if (foeView) span = foeDistance === 2 ? 7.75 : 6.85;
+  else if ([3, 20].includes(shown)) span = 8.12;
+  else if ([5, 7, 13, 15, 23].includes(shown)) span = 7.95;
+  const w = Math.max(span, ratio * (foeView ? 4.36 : 4.08)) / magnification;
+  const center = -w * 0.32;
+  cam.left = -w;
+  cam.right = w;
+  cam.top = w / ratio;
+  cam.bottom = -cam.top;
+  cam.updateProjectionMatrix();
+  cam.position.set(
+    center * cos(angle) + 12.5 * sin(angle),
+    foeView ? 8.4 : 7.8,
+    12.5 * cos(angle) - center * sin(angle),
+  );
+  cam.lookAt(center * cos(angle), foeView ? 1.53 : 1.22, -center * sin(angle));
+  cam.updateMatrixWorld();
+}
+function resetFeedback() {
+  $("#impacts").replaceChildren();
+  $("#summary").textContent = "Ready";
+  if (stage) stage.readouts = new Map();
+}
+function hitReadout(m, loss, status, height) {
+  const { readouts, cam } = stage;
+  let entry = readouts.get(m);
+  if (!entry) {
+    const tag = document.createElement("div");
+    tag.className = "impact";
+    tag.innerHTML = "<strong></strong><span></span><i></i>";
+    $("#impacts").append(tag);
+    entry = { tag, loss: 0 };
+    readouts.set(m, entry);
+  }
+  entry.height = height;
+  const { tag } = entry;
+  const point = lift(m.o.position, height).project(cam);
+  entry.x = (1 + point.x) * 50;
+  entry.y = (1 - point.y) * 50;
+  const value = Math.round(loss);
+  if (entry.loss !== value || entry.status !== status) {
+    entry.loss = value;
+    entry.status = status;
+    tag.children[0].textContent =
+      value > 0 ? "−" + value : value < 0 ? "+" + Math.abs(value) : "";
+    tag.children[1].textContent = status;
+    tag.style.setProperty(
+      "--hp",
+      100 * clamp(m.hull === undefined ? m.hp / m.max : m.hull / 100) + "%",
+    );
+    tag.classList.toggle("benefit", value < 0 || status === "Shielded");
+  }
+}
+function paintFeedback() {
+  const items = Array.from(stage.readouts.values()).sort((a, b) => a.y - b.y);
+  let total = 0,
+    damaged = 0;
+  const placed = [];
+  for (const entry of items) {
+    const { tag, loss, status } = entry;
+    if (loss > 0) {
+      total += loss;
+      damaged++;
+    }
+    let y = Math.min(81, entry.y),
+      x = Math.max(35, Math.min(96, entry.x));
+    const w = status ? 8.8 : 4.6;
+    while (
+      y > 19 &&
+      placed.some(
+        (p) =>
+          Math.abs(p.x - x) < (p.w + w) / 2 &&
+          Math.abs(p.y - y) < (3.2 * innerWidth) / innerHeight,
+      )
+    )
+      y -= (3.25 * innerWidth) / innerHeight;
+    y = Math.max(18, y);
+    placed.push({ x, y, w });
+    tag.style.left = x + "%";
+    tag.style.top = y + "%";
+  }
+  const line = damaged
+    ? damaged + " hit  ·  " + total + (foeView ? " armor lost" : " damage")
+    : items.length
+      ? items.length + (items.some((e) => e.loss < 0) ? " healed" : " shielded")
+      : stage.age < 0.27
+        ? "Ready"
+        : "Windup";
+  if ($("#summary").textContent !== line) $("#summary").textContent = line;
+}
+function reactToStrike(m, dt, wall) {
+  if (m.hit > 0 && m.max - m.hp > m.lastLoss) {
+    m.reaction = 0.36;
+  }
+  m.root -= dt;
+  m.wet -= dt;
+  m.slow -= dt;
+  m.exposed -= dt;
+  if (m.burn > 0) {
+    m.hp = Math.max(0, m.hp - m.dot * Math.min(dt, m.burn));
+    m.burn -= dt;
+  }
+  const delta = (m.lastLoss = m.max - Math.max(0, m.hp));
+  if (m.hp <= 0) {
+    m.o.rotation.z = -1.32;
+    m.o.position.y = 0.23;
+    hitReadout(m, delta, "Defeated", 1.2);
+    return;
+  }
+  m.hit -= dt;
+  m.reaction = Math.max(0, (m.reaction || 0) - dt);
+  const phase = 1 - m.reaction / 0.36,
+    kick = sin(PI * phase) * (1 - phase) * 1.7;
+  const push = wall ? 0 : Math.max(0, 30 - m.d);
+  const frozenHit = m.root > 0 && [1, 10, 19, 21].includes(shown);
+  const bound = m.root > 0 && [6, 17].includes(shown);
+  const fixed = bound || frozenHit;
+  if (!wall) {
+    m.travel += (push - m.travel) * (1 - Math.exp(-dt * 10));
+    m.o.position.x = m.baseX + m.travel + (fixed ? 0.04 : 0.34) * kick;
+  }
+  m.o.position.y = 0.17 + (fixed ? 0.035 : 0.29) * kick;
+  m.o.rotation.z = wall ? Math.max(0, (m.ram || 0) - 0.27) * 1.5 : -kick * 0.25;
+  m.o.rotation.x = -kick * (fixed ? 0.19 : 0.71);
+  if (delta > 0 || m.burn > 0) {
+    const status = push
+      ? "Pushed"
+      : frozenHit
+        ? "Frozen"
+        : bound
+          ? "Rooted"
+          : m.root > 0
+            ? "Stunned"
+            : m.burn > 0
+              ? shown === 6 || shown === 11
+                ? "Poison"
+                : "Burn"
+              : m.exposed > 0
+                ? "Exposed"
+                : m.slow > 0
+                  ? "Chill"
+                  : m.wet > 0
+                    ? "Wet"
+                    : "";
+    hitReadout(m, delta, status, 1.69 + m.o.children[0].position.y);
+  }
+}
+function renderTrial(dt) {
+  if (frozen) {
+    frameTrial();
+    renderer.render(stage.s, stage.cam);
+    for (const [m, entry] of stage.readouts)
+      hitReadout(m, entry.loss, entry.status, entry.height);
+    paintFeedback();
+    return;
+  }
+  const step = Math.min(0.05, dt) * (slowPreview ? 0.35 : 1);
+  if (foeView) playEnemy(step);
+  else showAttack(step);
+}
+
 function toggleRange(on) {
+  resetFeedback();
+  playState();
   if (foeView) {
     foeView = false;
     $("#drill small").textContent = "ATTACK LEVEL";
@@ -4502,7 +4708,11 @@ function toggleRange(on) {
     for (let f of stage.effects) discard(f.g);
     stage = null;
   }
-  if (!on) return;
+  if (!on) {
+    viewOffset = 0;
+    magnification = 1;
+    return;
+  }
   let s = new T.Scene(),
     cam = new T.OrthographicCamera(-7, 7, 4, -4, 0.1, 60);
   s.environment = env;
@@ -4555,20 +4765,21 @@ function toggleRange(on) {
           ]
         : [
             [1.28, 0.23],
-            [0.18, -1.52],
-            [1.28, 2.18],
+            [0.52, -1.37],
+            [1.42, 1.94],
             [2.91, -1.22],
             [3.22, 1.19],
             [0.92, -3.17],
           ];
   let targets = layout.map(([x, z], idx) => {
-    let o = beasts[[2, 0, 3, 2, 0, 1][idx]].clone();
+    const kind = [2, 0, 3, 2, 0, 1][idx];
+    let o = beasts[kind].clone();
     o.position.set(x, 0.17, z);
     o.rotation.y = -1.32;
     s.add(o);
     return {
       o,
-      k: idx === 0 ? 2 : 0,
+      k: kind,
       d: 30,
       hp: 500,
       max: 500,
@@ -4627,6 +4838,19 @@ function positionTrial() {
         : layout[j];
     const limit = Math.sqrt(4.98 ** 2 - b * b);
     m.o.position.set(Math.min(limit, a + shift), 0.17, b);
+    Object.assign(m, {
+      hp: m.max,
+      d: 30,
+      slow: 0,
+      root: 0,
+      wet: 0,
+      exposed: 0,
+      hit: 0,
+      burn: 0,
+      dot: 0,
+    });
+    m.baseX = m.o.position.x;
+    m.lastLoss = m.reaction = m.travel = 0;
     m.o.rotation.set(0, -1.32, 0);
     m.ram = 0;
   });
@@ -4637,6 +4861,8 @@ function positionTrial() {
 
 function selectLevel(lv) {
   trialLevel = lv;
+  playState();
+  resetFeedback();
   if (!stage) return;
   stage.age = 0;
   stage.fired = false;
@@ -4669,23 +4895,9 @@ function selectLevel(lv) {
     .forEach((b, i) => b.classList.toggle("chosen", lv === i + 1));
 }
 function showAttack(dt) {
-  let { s, cam, t, origin, targets } = stage,
-    ratio = innerWidth / innerHeight;
-  let w = Math.max(8.68, 5.12 * ratio);
-  cam.left = -w;
-  cam.right = w;
-  cam.top = w / ratio;
-  cam.bottom = -cam.top;
-  cam.updateProjectionMatrix();
+  const { s, cam, t, origin, targets } = stage;
   const wallDemo = [11, 16].includes(shown);
-  const view = wallDemo ? 0.61 : 0;
-  const center = -w * 0.32;
-  cam.position.set(
-    center * cos(view) + 12.5 * sin(view),
-    7.32,
-    12.5 * cos(view) - center * sin(view),
-  );
-  cam.lookAt(center * cos(view), 0.98, -center * sin(view));
+  frameTrial();
   let old = [effects, mobs, fxParent, shake, seed];
   effects = stage.effects;
   mobs = targets;
@@ -4697,10 +4909,9 @@ function showAttack(dt) {
     if (sec > (shown === 20 ? 4.72 : wallDemo ? 3.22 : 2.23)) {
       stage.age = 0;
       stage.started = stage.fired = false;
-      if (wallDemo) {
-        delete t.wall;
-        positionTrial();
-      }
+      delete t.wall;
+      positionTrial();
+      resetFeedback();
       sec = 0;
       t.p = null;
     }
@@ -4709,18 +4920,6 @@ function showAttack(dt) {
       t.p = targets[0].o.position.clone();
       let v = t.p.clone().sub(origin);
       t.angle = Math.atan2(v.x, v.z);
-      for (let m of mobs)
-        Object.assign(m, {
-          hp: 500,
-          d: 30,
-          slow: 0,
-          root: 0,
-          wet: 0,
-          exposed: 0,
-          hit: 0,
-          burn: 0,
-          dot: 0,
-        });
       prepareAttack(t, 0, v.length());
     }
     t.cd = roster[t.k][5] - (sec - 0.27);
@@ -4739,12 +4938,8 @@ function showAttack(dt) {
     }
     advanceFX(dt * 0.64);
     animateSuit(t, 0);
-    for (let m of mobs) {
-      m.hit -= dt * 0.64;
-      m.o.rotation.x = m.hit > 0 ? -0.39 : 0;
-      if (wallDemo) m.o.rotation.z = Math.max(0, (m.ram || 0) - 0.27) * 1.5;
-      m.o.position.y = 0.17 + (m.hit > 0 ? 0.095 : 0);
-    }
+    for (const m of mobs) reactToStrike(m, dt * 0.64, wallDemo);
+    paintFeedback();
     renderer.render(s, cam);
   } finally {
     stage.effects = effects;
@@ -6148,22 +6343,8 @@ function enemyRange(id) {
   stage.age = 0;
 }
 function playEnemy(dt) {
-  let { team, points, foes, s, cam } = stage,
-    ratio = innerWidth / innerHeight,
-    w = Math.max(8.68, 5.12 * ratio);
-  cam.left = -w;
-  cam.right = w;
-  cam.top = w / ratio;
-  cam.bottom = -cam.top;
-  cam.updateProjectionMatrix();
-  const view = 0.63,
-    center = -w * 0.32;
-  cam.position.set(
-    center * cos(view) + 12.5 * sin(view),
-    8.4,
-    12.5 * cos(view) - center * sin(view),
-  );
-  cam.lookAt(center * cos(view), 0.98, -center * sin(view));
+  const { team, points, foes, s, cam } = stage;
+  frameTrial();
   let old = [effects, mobs, fxParent, shake, seed, towers, pads, sim];
   effects = stage.effects;
   mobs = foes;
@@ -6178,7 +6359,11 @@ function playEnemy(dt) {
       stage.age = 0;
       m.wait = 0.35;
       m.enraged = false;
-      m.hp = 50;
+      resetFeedback();
+      for (const n of foes) {
+        n.hp = 50;
+        n.ward = 0;
+      }
       for (let t of team) Object.assign(t, suitState(), { stun: 0 });
     }
     for (let n of foes) n.o.position.copy(n.home);
@@ -6193,9 +6378,33 @@ function playEnemy(dt) {
         m.home.x - points[i].x,
         m.home.z - points[i].z,
       );
+      const recoil = sin(PI * clamp(t.blink / 0.28));
+      t.o.position.x += 0.36 * recoil;
       t.o.rotation.x =
-        t.stun > 0 ? 0.49 : t.blink > 0 ? -0.36 : 0.04 * sin(sim * 3);
+        t.down > 0
+          ? 1.1
+          : t.stun > 0
+            ? 0.49
+            : -0.45 * recoil + 0.04 * sin(sim * 3);
     });
+    for (const t of team)
+      if (t.hull < 100)
+        hitReadout(
+          t,
+          100 - t.hull,
+          t.down > 0
+            ? "Reboot"
+            : t.stun > 0
+              ? "Stunned"
+              : t.jam > 0
+                ? "Jammed"
+                : "",
+          3.11,
+        );
+    for (const n of foes)
+      if (n.hp > 50 || n.ward > 0)
+        hitReadout(n, 50 - n.hp, n.ward > 0 ? "Shielded" : "Healed", 2.02);
+    paintFeedback();
     renderer.render(s, cam);
   } finally {
     stage.effects = effects;
@@ -6978,13 +7187,13 @@ window.onkeydown = (e) => {
   wake();
   if (display) {
     if (k === "t") toggleRange(!stage);
+    if (stage && k === "r") $("#again").click();
     if (stage && /^[1-5]$/.test(k)) setDrillLevel(+k);
     if (k === "enter" || k === "escape") exitBay(k === "enter");
     if (k === "arrowleft" || k === "arrowright")
       cycle(k === "arrowleft" ? -1 : 1);
     if (k === " ") {
-      if (foeView) enemyRange(foeIndex);
-      else if (stage) selectLevel(trialLevel);
+      if (stage) playState(!frozen);
       else closeView = !closeView;
     }
     return;
@@ -7060,7 +7269,13 @@ canvas.style.touchAction = "none";
 canvas.onwheel = (e) => {
   e.preventDefault();
   if (display) {
-    closeView = e.deltaY < 0;
+    if (stage)
+      magnification = T.MathUtils.clamp(
+        magnification * Math.exp(-e.deltaY * 0.001),
+        0.78,
+        1.65,
+      );
+    else closeView = e.deltaY < 0;
     return;
   }
   let p = pointer(e);
@@ -7075,7 +7290,8 @@ canvas.onpointerdown = (e) => {
 canvas.onpointermove = (e) => {
   if (display) {
     if (drag) {
-      spin += (e.clientX - drag.x) * 0.012;
+      if (stage) viewOffset -= (e.clientX - drag.x) * 0.009;
+      else spin += (e.clientX - drag.x) * 0.012;
       drag.x = e.clientX;
     }
     return;
@@ -7243,8 +7459,7 @@ function frame(ms) {
       "War drums automatically in " + Math.ceil(autoBless) + "s";
     if (autoBless <= 0) veil.querySelector("button").click();
   }
-  if (foeView) playEnemy(dt);
-  else if (stage) showAttack(dt);
+  if (stage) renderTrial(dt);
   else if (display) renderBay(dt);
   else if (!paused) {
     anim += dt;
