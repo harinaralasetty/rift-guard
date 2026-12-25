@@ -29,15 +29,21 @@ A red marker under a hero means a boss is winding up an attack. Aim Meteor at th
 | Space / Esc | Pause or resume / cancel selection |
 | Drag / scroll / Q and E | Pan / zoom / rotate the battlefield |
 
-In the armor viewer, use **Try attacks** and **1–5** to compare skills at each level. Choose **Enemies** to preview all five creeps and three bosses. Use the arrow keys to browse.
+In the armor viewer, use **Try attacks** and **1–5** to compare skills at each level. Select **Close**, **Mid**, or **Far** to replay the move at that distance. Choose **Enemies** to preview all five creeps and three bosses. Use the arrow keys to browse.
 
 ![Nyx using Sky Harpoon against three heroes](docs/nyx.png)
 
 ## Combat
 
-Goro stays on his pad and sends a shockwave toward the pack. Enji pours fire from both gauntlets, and Mori pulls vines out of the ground. Kage dives into melee, switching to spinning shuriken for one attack in three. In **Try attacks**, watch his second attack to see the switch.
+Each of the 24 heroes has five named attacks. Try Enji at level 1 for a single palm jet, level 3 for twin streams, and level 5 for a phoenix diving into the pack. Goro’s hammer sends a fan of rubble at level 2 and three rolling fault lines at level 5.
 
-![Enji firing both gauntlets in the attack preview](docs/flames.png)
+![Enji casting Phoenix Storm at long range](docs/flames.png)
+
+Heroes choose how to attack when they start winding up. Close range is below 56% of the hero’s current reach. Far range starts above 81%. Everything in between is midrange.
+
+Kage dashes up close and throws shuriken at long range. At midrange he throws once per three attacks. At level 5, compare the three ninjas with the three spinning blades. Both moves can strike three different enemies.
+
+![Kage throwing three shuriken with Threefold Eclipse](docs/shuriken.png)
 
 ### Hold the road
 

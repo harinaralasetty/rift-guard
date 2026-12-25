@@ -682,7 +682,7 @@ const talents = [
   "Sends a ground shockwave from his pad. Chilled enemies take 65% extra damage.",
   "Ice spikes slow groups for 2.25 seconds.",
   "Lightning jumps between four foes.",
-  "Alternates blade dashes with shuriken volleys. Both pierce armor.",
+  "Dashes up close, throws shuriken at long range and mixes both in between. Both pierce armor.",
   "Palm jets ignite the ground. Flames burn for three seconds.",
   "A tidal wave pushes enemies back and drenches them. Thunder hits wet foes harder.",
   "Roots stop enemies in place. Kings break free sooner.",
@@ -709,56 +709,177 @@ try {
   for (let k of JSON.parse(localStorage.getItem("sunfall.alchemy") || "[]"))
     if (Number.isInteger(k) && k >= 8 && k < roster.length) known.add(k);
 } catch {}
-const paths = [
+const techniques = [
   [
-    "Fault strike",
-    "Rubble fan",
-    "Armor fracture",
-    "Stagger",
-    "Seismic cascade",
-  ],
-  ["Ice bloom", "Shard spray", "Deep chill", "Frostbite", "Glacial prison"],
-  ["Arc relay", "Forked bolt", "Sky conductor", "Neural shock", "Thunderhead"],
-  [
-    "Rift cut",
-    "Returning blade",
-    "Shadow twin",
-    "Death mark",
-    "Threefold eclipse",
-  ],
-  ["Kindle", "Firebrand", "Flame jets", "White heat", "Phoenix storm"],
-  ["Undertow", "Foam crest", "Riptide", "Waterlock", "Tsunami"],
-  ["Entangle", "Thorn coils", "Sap drain", "Briar canopy", "Ancient grove"],
-  ["Shield bash", "Ram", "Breach", "Concussion", "Iron phalanx"],
-  ["Lava vent", "Cinders", "Pyroclast", "Crust break", "Volcano"],
-  ["Storm surge", "Rain curtain", "Cloud fork", "Static lock", "Cyclone"],
-  ["Whiteout", "Ice needles", "Snow drift", "Hail hammer", "Permafrost"],
-  ["Briar wall", "Spine lash", "Toxic sap", "Thicket", "Thorn fortress"],
-  ["Execution", "Void cut", "Nightfall", "Blackout", "Event horizon"],
-  ["Scald", "Hot vents", "Condensation", "Choke", "Pressure burst"],
-  ["Polar arc", "Sky ribbons", "Refraction", "Cold snap", "Northern lights"],
-  ["Silver tide", "Twin edge", "Ricochet", "Liquid snare", "Blade tempest"],
-  ["Ember wall", "Lava armor", "Shatter", "Ash bind", "Caldera fort"],
-  ["Storm bind", "Rain roots", "Thunder vines", "Overgrowth", "Cloud forest"],
-  ["Fire spread", "Ignition", "Fire seeds", "Flashover", "Crown fire"],
-  ["Frost guard", "Splinter", "Light split", "Cryostasis", "Prism citadel"],
-  [
-    "Shield legion",
-    "Shield lock",
-    "Fourth blade",
-    "Siege drill",
-    "Five banners",
+    ["Fault strike", "base"],
+    ["Rubble fan", "sweep"],
+    ["Armor fracture", "crush"],
+    ["Stagger", "return"],
+    ["Seismic cascade", "slam"],
   ],
   [
-    "Mirror cut",
-    "Cold steel",
-    "Fourth mirror",
-    "Deep freeze",
-    "Five reflections",
+    ["Ice bloom", "base"],
+    ["Shard spray", "sweep"],
+    ["Deep chill", "draw"],
+    ["Frostbite", "thrust"],
+    ["Glacial prison", "cross"],
   ],
-  ["Plasma lance", "Hot core", "Long shot", "Arc lock", "Solar cannon"],
-  ["Twin orbit", "Lunar drag", "Solar reach", "Cracked shell", "Gravity well"],
+  [
+    ["Arc relay", "base"],
+    ["Forked bolt", "cross"],
+    ["Sky conductor", "command"],
+    ["Neural shock", "salvo"],
+    ["Thunderhead", "spread"],
+  ],
+  [
+    ["Rift cut", "base"],
+    ["Returning blade", "return"],
+    ["Shadow twin", "cross"],
+    ["Death mark", "cut"],
+    ["Threefold eclipse", "whirl"],
+  ],
+  [
+    ["Kindle", "base"],
+    ["Firebrand", "thrust"],
+    ["Flame jets", "salvo"],
+    ["White heat", "draw"],
+    ["Phoenix storm", "spread"],
+  ],
+  [
+    ["Undertow", "base"],
+    ["Foam crest", "lift"],
+    ["Riptide", "whirl"],
+    ["Waterlock", "draw"],
+    ["Tsunami", "surge"],
+  ],
+  [
+    ["Entangle", "base"],
+    ["Thorn coils", "cross"],
+    ["Sap drain", "draw"],
+    ["Briar canopy", "spread"],
+    ["Ancient grove", "lift"],
+  ],
+  [
+    ["Shield bash", "base"],
+    ["Ram", "thrust"],
+    ["Breach", "cut"],
+    ["Concussion", "crush"],
+    ["Iron phalanx", "command"],
+  ],
+  [
+    ["Lava vent", "base"],
+    ["Cinders", "sweep"],
+    ["Pyroclast", "lift"],
+    ["Crust break", "crush"],
+    ["Volcano", "slam"],
+  ],
+  [
+    ["Storm surge", "base"],
+    ["Rain curtain", "lift"],
+    ["Cloud fork", "cross"],
+    ["Static lock", "draw"],
+    ["Cyclone", "whirl"],
+  ],
+  [
+    ["Whiteout", "base"],
+    ["Ice needles", "thrust"],
+    ["Snow drift", "sweep"],
+    ["Hail hammer", "crush"],
+    ["Permafrost", "spread"],
+  ],
+  [
+    ["Briar wall", "base"],
+    ["Spine lash", "cut"],
+    ["Toxic sap", "draw"],
+    ["Thicket", "spread"],
+    ["Thorn fortress", "command"],
+  ],
+  [
+    ["Execution", "base"],
+    ["Void cut", "cut"],
+    ["Nightfall", "sweep"],
+    ["Blackout", "draw"],
+    ["Event horizon", "whirl"],
+  ],
+  [
+    ["Scald", "base"],
+    ["Hot vents", "lift"],
+    ["Condensation", "spread"],
+    ["Choke", "draw"],
+    ["Pressure burst", "recoil"],
+  ],
+  [
+    ["Polar arc", "base"],
+    ["Sky ribbons", "sweep"],
+    ["Refraction", "cross"],
+    ["Cold snap", "crush"],
+    ["Northern lights", "spread"],
+  ],
+  [
+    ["Silver tide", "base"],
+    ["Twin edge", "return"],
+    ["Ricochet", "salvo"],
+    ["Liquid snare", "draw"],
+    ["Blade tempest", "cut"],
+  ],
+  [
+    ["Ember wall", "base"],
+    ["Lava armor", "brace"],
+    ["Shatter", "cut"],
+    ["Ash bind", "sweep"],
+    ["Caldera fort", "command"],
+  ],
+  [
+    ["Storm bind", "base"],
+    ["Rain roots", "sweep"],
+    ["Thunder vines", "command"],
+    ["Overgrowth", "spread"],
+    ["Cloud forest", "lift"],
+  ],
+  [
+    ["Fire spread", "base"],
+    ["Ignition", "thrust"],
+    ["Fire seeds", "sweep"],
+    ["Flashover", "recoil"],
+    ["Crown fire", "lift"],
+  ],
+  [
+    ["Frost guard", "base"],
+    ["Splinter", "cut"],
+    ["Light split", "cross"],
+    ["Cryostasis", "draw"],
+    ["Prism citadel", "command"],
+  ],
+  [
+    ["Shield legion", "base"],
+    ["Shield lock", "brace"],
+    ["Fourth blade", "command"],
+    ["Siege drill", "thrust"],
+    ["Five banners", "spread"],
+  ],
+  [
+    ["Mirror cut", "base"],
+    ["Cold steel", "cut"],
+    ["Fourth mirror", "cross"],
+    ["Deep freeze", "crush"],
+    ["Five reflections", "whirl"],
+  ],
+  [
+    ["Plasma lance", "base"],
+    ["Hot core", "draw"],
+    ["Long shot", "thrust"],
+    ["Arc lock", "cross"],
+    ["Solar cannon", "recoil"],
+  ],
+  [
+    ["Twin orbit", "base"],
+    ["Lunar drag", "draw"],
+    ["Solar reach", "spread"],
+    ["Cracked shell", "crush"],
+    ["Gravity well", "lift"],
+  ],
 ];
+const paths = techniques.map((row) => row.map(([name]) => name));
 const traits = [
   [
     "Rock fragments widen the impact.",
@@ -782,7 +903,7 @@ const traits = [
     "A reverse slash cuts the first target again.",
     "A shadow twin strikes a second enemy at once.",
     "Both blades mark enemies to expose armor.",
-    "Three ninjas dash to separate targets. One attack in three throws shuriken instead.",
+    "Three ninjas dash to separate targets. At long range, throw three shuriken instead.",
   ],
   [
     "Burns last an extra second.",
@@ -1538,10 +1659,11 @@ function palm(t, j) {
   return elbow.localToWorld(V(0, -0.54, 0.08));
 }
 function ignite(t) {
-  for (let j = 0; j < 2; j++) {
+  const jets = t.lv < 3 ? 1 : 2;
+  for (let j = 0; j < jets; j++) {
     const start = palm(t, j),
       current = start.clone(),
-      end = lift(t.p, 0.52),
+      end = lift(t.p, 0.52).add(V(0, 0, t.lv === 3 ? (j ? -0.65 : 0.65) : 0)),
       dir = end.clone().sub(start).normalize();
     for (let layer = 0; layer < 2; layer++) {
       const jet = particles(
@@ -1549,7 +1671,13 @@ function ignite(t) {
         36,
         0.43,
         gem,
-        layer ? 0xffed86 : 0xff5314,
+        t.lv === 4
+          ? layer
+            ? 0xffffff
+            : 0x99dfff
+          : layer
+            ? 0xffed86
+            : 0xff5314,
         (o, n, x) => {
           const f = clamp(x * 2.38 - (n % 12) * 0.128);
           const spread = (layer ? 0.066 : 0.14) * (0.35 + f * 1.7);
@@ -1595,10 +1723,748 @@ function groundStrike(t, i) {
     true,
   );
 }
-function prepareAttack(t, i) {
+// Each attack pairs a release gesture with an impact. The original hero
+// stance and equipment remain underneath the gesture.
+const technique = (t) => techniques[t.k][t.lv - 1];
+function releasePose(t, elapsed, draw, hit) {
+  const [body, l, r] = t.o.children,
+    [a, b, , head] = body.children;
+  const first = a.children[1],
+    second = b.children[1];
+  const follow = sin(PI * clamp((elapsed - 0.28) / 0.46));
+  const load = draw + hit,
+    swing = hit - draw,
+    flick = sin(tau * clamp((elapsed - 0.18) / 0.54));
+  const split = (amount) => {
+    a.rotation.z += amount;
+    b.rotation.z -= amount;
+  };
+  const dip = (amount) => {
+    body.position.y -= 0.18 * amount;
+    l.rotation.x -= 0.56 * amount;
+    l.children[1].rotation.x += 0.81 * amount;
+    body.rotation.x += 0.31 * amount;
+  };
+  const liftArms = (amount) => {
+    a.rotation.x -= amount;
+    b.rotation.x -= amount;
+  };
+  switch (technique(t)[1]) {
+    case "sweep":
+      body.rotation.y += 1.03 * swing;
+      b.rotation.z -= 0.95 * load;
+      a.rotation.z += 0.8 * draw;
+      break;
+    case "cross":
+      split(-0.81 * draw + 0.99 * hit);
+      first.rotation.x -= 0.8 * draw;
+      second.rotation.x -= 0.8 * draw;
+      body.rotation.x -= 0.32 * load;
+      break;
+    case "crush":
+      dip(0.86 * hit);
+      b.rotation.x -= 1.53 * draw;
+      b.rotation.z += 0.86 * hit;
+      head.rotation.x -= 0.38 * hit;
+      break;
+    case "return":
+      body.rotation.y += 0.84 * flick;
+      b.rotation.x -= 1.6 * follow;
+      b.rotation.z += 1.14 * follow;
+      a.rotation.z += 0.71 * follow;
+      break;
+    case "lift":
+      dip(draw);
+      liftArms(1.12 * hit);
+      body.rotation.x -= 0.36 * hit;
+      head.rotation.x -= 0.47 * hit;
+      break;
+    case "draw":
+      split(0.94 * draw - 0.57 * hit);
+      first.rotation.x -= 0.93 * hit;
+      second.rotation.x -= 0.93 * hit;
+      body.rotation.x -= 0.46 * hit;
+      break;
+    case "spread":
+      split(1.21 * hit);
+      liftArms(0.61 * draw);
+      body.rotation.y += 0.37 * flick;
+      break;
+    case "thrust":
+      dip(draw);
+      a.rotation.x -= 0.67 * hit;
+      b.rotation.x += 0.81 * hit;
+      body.rotation.y -= 0.77 * swing;
+      break;
+    case "brace":
+      dip(load);
+      first.rotation.x -= 0.92 * draw;
+      b.rotation.z += 0.66 * hit;
+      b.rotation.x -= 0.65 * hit;
+      break;
+    case "salvo":
+      a.rotation.x += 0.81 * flick;
+      b.rotation.x -= 0.81 * flick;
+      body.rotation.y += 0.69 * flick;
+      break;
+    case "command":
+      b.rotation.x -= 2.11 * draw + 1.31 * hit;
+      b.rotation.z += 0.79 * draw;
+      body.rotation.y += 0.68 * hit;
+      break;
+    case "cut":
+      a.rotation.z += 1.21 * draw - 0.96 * hit;
+      b.rotation.z -= 1.1 * draw;
+      body.rotation.y -= 0.85 * swing;
+      break;
+    case "surge":
+      dip(draw);
+      split(0.95 * draw);
+      body.rotation.x += 0.32 * hit - 0.4 * draw;
+      b.rotation.x -= 1.37 * hit;
+      break;
+    case "recoil":
+      dip(0.68 * draw);
+      split(0.94 * follow);
+      body.rotation.x -= 0.62 * follow;
+      head.rotation.x += 0.36 * follow;
+      break;
+    case "whirl":
+      t.o.rotation.y += tau * clamp(elapsed / 0.63);
+      split(0.65 * load);
+      break;
+    case "slam":
+      // Second pulse through the planted hammer.
+      b.rotation.x -= 1.38 * load;
+      first.rotation.x -= 0.65 * follow;
+      body.rotation.y += 0.53 * flick;
+      dip(0.66 * draw);
+      break;
+  }
+  if (t.rangeBand === "close") {
+    dip(0.48 * load);
+    first.rotation.x -= 0.48 * draw;
+    b.rotation.z -= 0.42 * hit;
+  } else if (t.rangeBand === "far") {
+    body.rotation.x -= 0.38 * draw;
+    head.rotation.x -= 0.21 * load;
+    b.rotation.x -= 0.86 * draw;
+    a.rotation.z += 0.46 * draw;
+  }
+}
+
+// Lock the range when the hero commits. A moving creep cannot switch
+// the attack halfway through the windup.
+function rangeAttack(t, i, distance) {
+  const ratio = distance / radius(t);
+  t.rangeBand = ratio < 0.56 ? "close" : ratio > 0.81 ? "far" : "mid";
+  if (t.k === 3 || t.k === 20 || t.rangeBand === "mid") return;
+  const p = t.p,
+    from = t.origin || pads[i],
+    dir = p.clone().sub(from);
+  const color = roster[t.k][2],
+    angle = Math.atan2(dir.x, dir.z);
+  const ground = [0, 6, 8, 11, 16, 17].includes(t.k);
+  const blade = [12, 15, 21].includes(t.k);
+  if (t.rangeBand === "close") {
+    if (blade || guard(t.k)) sweep(p, color, angle);
+    else if ([2, 9, 14, 22].includes(t.k)) {
+      for (const side of [-1, 1])
+        lightning(
+          lift(from, 1.8),
+          lift(p, 0.62).add(V(side * 0.77, 0, 0)),
+          color,
+          0.81,
+        );
+    } else if (ground) fracture(p, 1, t.k);
+    else {
+      const start = lift(from, 1.65);
+      particles(start, 24, 0.36, gem, color, (o, j, x) => {
+        const f = clamp((x - 0.23) * 1.55),
+          a = angle + ((j % 12) / 11 - 0.5) * 1.44;
+        const d = dir.length() * f;
+        o.position.set(
+          sin(a) * d,
+          -0.91 * f + 0.21 * sin(j * 3) * f,
+          cos(a) * d,
+        );
+        o.rotation.set(0.35, a, 0);
+        o.scale.set(0.066, 0.084, 0.51).multiplyScalar(sin(PI * f));
+      });
+    }
+    return;
+  }
+  if ([2, 9, 14, 22].includes(t.k)) {
+    lightning(lift(from, 2.27), lift(p, 3.9), color, 1.19);
+    lightning(lift(p, 3.9), lift(p, 0.39), color, 1.19, 0.12);
+    return;
+  }
+  if ([5, 13, 23].includes(t.k)) {
+    particles(from, 30, 0.46, ball, color, (o, j, x) => {
+      const f = clamp(x * 1.72 - (j % 10) * 0.069),
+        a = tau * f + ((j % 3) * tau) / 3;
+      o.position.copy(dir).multiplyScalar(f);
+      o.position.y += 1.51 - 0.91 * f + 0.61 * sin(a);
+      o.position.x += 0.61 * cos(a) * cos(angle);
+      o.position.z -= 0.61 * cos(a) * sin(angle);
+      o.scale.setScalar(0.22 * sin(PI * f));
+    });
+    return;
+  }
+  // Ground attacks travel along the lane. Thrown weapons arc above it.
+  if (ground) {
+    particles(
+      from,
+      20,
+      0.52,
+      rock,
+      t.k === 6 || t.k === 11 || t.k === 17 ? 0x63994f : 0x995331,
+      (o, j, x) => {
+        const u = j / 20,
+          h = sin(PI * clamp((x - 0.46 * u) * 2));
+        o.position.copy(dir).multiplyScalar(u);
+        o.position.y += 0.44 * h;
+        o.rotation.set(j, angle, x * 4);
+        o.scale.set(0.21, 0.56, 0.19).multiplyScalar(h);
+      },
+      true,
+    );
+  } else {
+    const start = lift(from, 2.14);
+    const g = cast(start, 0.29, (g, x) => {
+      const u = clamp((x - 0.13) / 0.87);
+      g.position.lerpVectors(start, p, u);
+      g.position.y += 1.18 * sin(u * PI) + 0.71 * u;
+      g.rotation.set(
+        1.21 * (u - 0.5),
+        angle,
+        blade || guard(t.k) ? x * tau * 2 : 0,
+      );
+      g.scale.setScalar(clamp(x * 6));
+    });
+    if (guard(t.k)) {
+      mesh(g, cyl(8), paint[t.k], 0, 0, 0, 0.58, 0.11, 0.58).rotation.x =
+        PI / 2;
+      hoop(g, "!" + color, 0, 0, 0.07, 0.48, 0.047).rotation.x = 0;
+    } else if (blade) {
+      for (const s of [-1, 1])
+        bar(g, "!" + color, [0, 0, 0], [s * 0.84, 0.18, 0], 0.13, 0, 4);
+    } else {
+      mesh(g, gem, "!" + color, 0, 0, 0, 0.23, 0.23, 0.72);
+      for (let j = -1; j <= 1; j++)
+        bar(g, "!" + color, [0, 0, 0], [0.22 * j, 0, -1.08], 0.068, 0);
+    }
+  }
+}
+
+// Short-lived geometry only. Damage and control stay in the combat routines.
+function skillDisplay(t, i) {
+  const { k, p, lv } = t,
+    from = t.origin || pads[i],
+    name = technique(t)[0];
+  const c = roster[k][2],
+    glow = "!" + c;
+  const dir = p.clone().sub(from),
+    yaw = Math.atan2(dir.x, dir.z);
+  const victims = () =>
+    mobs
+      .filter((m) => m.hp > 0 && m.o.position.distanceToSquared(p) < 12)
+      .sort(
+        (a, b) =>
+          a.o.position.distanceToSquared(p) - b.o.position.distanceToSquared(p),
+      )
+      .slice(0, 5);
+  const fan = (col, shape = gem, high = 1.6) => {
+    particles(
+      p,
+      29,
+      0.78,
+      shape,
+      col,
+      (o, n, x) => {
+        const u = clamp(x * 1.31 - (n % 6) * 0.061),
+          a = yaw + sin(n * 2.41) * 1.31;
+        const d = (1.33 + (n % 7) * 0.25) * u;
+        o.position.set(
+          d * sin(a),
+          0.27 + high * sin(u * PI) * (0.47 + (n % 4) * 0.18),
+          d * cos(a),
+        );
+        o.rotation.set(2 * u, a, u * 4);
+        o.scale
+          .set(0.14, 0.19, shape === rock ? 0.25 : 0.63)
+          .multiplyScalar(sin(PI * u) ** 0.5);
+      },
+      shape === rock,
+    );
+  };
+  const spiral = (col, inward = false, height = 2.3, shape = gem) => {
+    particles(p, 48, 0.95, shape, col, (o, n, x) => {
+      const u = clamp(x * 1.36 - (n % 12) * 0.032),
+        a = n * 2.4 + u * 5;
+      const d = 0.39 + (inward ? 1 - u : u) * 2.1;
+      o.position.set(sin(a) * d, 0.21 + height * u, cos(a) * d);
+      o.rotation.set(0.23, -a, 1.06);
+      o.scale.set(0.13, 0.45, 0.13).multiplyScalar(sin(PI * u) ** 0.55);
+    });
+  };
+  const rain = (col, shape = gem, size = 0.18) => {
+    particles(p, 44, 0.94, shape, col, (o, n, x) => {
+      const u = clamp(x * 1.72 - (n % 11) * 0.07),
+        a = n * 2.4,
+        d = 0.28 + (n % 8) * 0.26;
+      o.position.set(
+        cos(a) * d + 0.71 * (1 - u),
+        0.18 + (1 - u) * 4.47,
+        sin(a) * d,
+      );
+      o.rotation.z = -0.16;
+      o.scale
+        .set(size, shape === rock ? size : size * 4, size)
+        .multiplyScalar(sin(u * PI) ** 0.4);
+    });
+  };
+  const pulse = (col, count = 2) => {
+    for (let j = 0; j < count; j++) {
+      const g = cast(p, 0.81, (o, x) => {
+        const u = clamp(x * 1.48 - j * 0.21);
+        o.scale.setScalar(Math.max(0.001, 2.57 * u));
+        o.scale.y = sin(u * PI) * 2;
+        o.position.y = p.y + 0.17 + u * 0.37;
+        o.visible = u > 0 && u < 1;
+      });
+      hoop(g, "!" + col, 0, 0, 0, 1, 0.032);
+    }
+  };
+  const pillars = (col, n, h, spread = 1.7, shape = gem) => {
+    particles(
+      p,
+      n,
+      1.16,
+      shape,
+      col,
+      (o, j, x) => {
+        const a = (j * tau) / n,
+          u = clamp(x * 5 - (j % 4) * 0.28) * clamp((1 - x) * 4);
+        const height = h * u * (0.83 + 0.17 * cos(j * 2));
+        o.position.set(cos(a) * spread, height * 0.5, sin(a) * spread);
+        o.rotation.set(-0.25 * sin(a), a, 0.25 * cos(a));
+        o.scale.set(0.23 * u, height * 0.66, 0.23 * u);
+      },
+      true,
+    );
+  };
+  const flashes = (col, n = 3) => {
+    for (const [j, m] of victims().slice(0, n).entries()) {
+      const q = lift(m.o.position, 1);
+      lightning(lift(p, 2.9), q, col, 1.05, 0.08 * j);
+      puff(q, col, 1.86, 0.56);
+    }
+  };
+  const crest = (position, count, kind) => {
+    const g = cast(position, 1.17, (o, x) => {
+      o.scale.y = Math.max(0.001, clamp(x * 5) * clamp((1 - x) * 4));
+      if (kind === "mirror") o.rotation.y = yaw + x * 1.46;
+    });
+    g.rotation.y = yaw;
+    for (let j = 0; j < count; j++) {
+      const a = (j - (count - 1) * 0.5) * 0.77;
+      const unit = group(g, 1.94 * sin(a), 0, 1.94 * cos(a));
+      unit.rotation.y = a;
+      if (kind === "tree") {
+        bar(unit, 0x65492a, [0, 0, 0], [0, 2.1, 0], 0.19, 0.48);
+        for (let side of [-1, 1]) {
+          bar(
+            unit,
+            0x583c23,
+            [0, 0.87, 0],
+            [0.53 * side, 1.79, 0],
+            0.093,
+            0.47,
+          );
+          orb(
+            unit,
+            k === 17 ? 0x248977 : 0x6ea438,
+            0.45 * side,
+            1.96,
+            0,
+            0.59,
+            0.52,
+            0.48,
+          );
+        }
+        orb(unit, k === 17 ? 0x167062 : 0x3c761f, 0, 2.47, 0, 0.65, 0.73, 0.56);
+      } else if (kind === "banner") {
+        bar(unit, chrome, [0, 0, 0], [0, 2.56, 0], 0.045);
+        panel(unit, 0xbc3f1a, 0.34, 2, 0, 0.66, 0.99, 0.056);
+        panel(unit, glow, 0.34, 2, 0.04, 0.27, 0.27, 0.04).rotation.z = PI / 4;
+      } else if (kind === "shield") {
+        mesh(unit, cyl(8), plate, 0, 1, 0, 0.79, 0.13, 0.93).rotation.x =
+          PI / 2;
+        hoop(unit, glow, 0, 1, 0.09, 0.59, 0.054).rotation.x = 0;
+      } else {
+        panel(unit, k === 21 ? 0x8689ec : paint[k], 0, 1.1, 0, 0.71, 2.2, 0.15);
+        for (const side of [-1, 1])
+          panel(unit, glow, 0.33 * side, 1.1, 0, 0.06, 2.24, 0.21);
+        panel(unit, "!#efffff", 0, 1.27, 0.1, 0.09, 1.04, 0.04).rotation.z =
+          -0.41;
+      }
+    }
+  };
+  const mark = (col) => {
+    for (let m of victims().slice(0, 3)) {
+      const q = lift(m.o.position, 1.66);
+      const g = cast(q, 0.79, (o, x) => {
+        o.scale.setScalar(sin(x * PI) ** 0.55);
+        o.position.y = q.y + x * 0.41;
+      });
+      for (const s of [-1, 1])
+        bar(g, "!" + col, [-0.39 * s, -0.42, 0], [0.39 * s, 0.42, 0], 0.068);
+    }
+  };
+  const cloud = (col) => {
+    particles(
+      p,
+      13,
+      1.12,
+      rock,
+      col,
+      (o, j, x) => {
+        const a = j * 2.4,
+          d = 0.34 + (j % 5) * 0.37;
+        o.position.set(cos(a) * d, 3.46 + sin(a) * 0.25, sin(a) * d * 0.59);
+        o.scale.set(0.96, 0.51, 0.83).multiplyScalar(sin(PI * x) ** 0.44);
+      },
+      true,
+    );
+  };
+  const waves = (col) => {
+    particles(p, 44, 0.87, gem, col, (o, n, x) => {
+      const a = n * 0.21 + 4 * x;
+      o.position.set(
+        (n / 43 - 0.5) * 4.69,
+        1.84 + sin(a) * 0.67 + 1.35 * x,
+        cos(a),
+      );
+      o.scale.set(0.11, 0.78 + 0.34 * cos(a), 0.12).multiplyScalar(sin(PI * x));
+      o.rotation.z = 0.23 * cos(a);
+    });
+  };
+  const vortex = (col) => {
+    spiral(col, true, 2);
+    const g = cast(lift(p, 1.39), 1.02, (o, x) => {
+      o.rotation.z = 6 * x;
+      o.scale.setScalar(Math.max(0.001, sin(x * PI) ** 0.72));
+    });
+    mesh(g, ball, 0x130e26, 0, 0, 0, 0.83);
+    for (let side of [-1, 1])
+      hoop(g, "!" + col, 0, 0, 0, 1.16, 0.054).rotation.x = side * 0.74;
+  };
+  switch (name) {
+    case "Rubble fan":
+      fan(0xad8058, rock);
+      break;
+    case "Armor fracture":
+      mark("#ffbc52");
+      fan(0x8194a3, rock, 0.9);
+      break;
+    case "Stagger":
+      pulse("#ffba54", 3);
+      break;
+    case "Seismic cascade":
+      particles(
+        p,
+        21,
+        1.21,
+        rock,
+        0x88563b,
+        (o, n, x) => {
+          const a = yaw + ((n % 3) - 1) * 1.14,
+            d = 0.52 + Math.floor(n / 3) * 0.44;
+          const h = sin(PI * clamp(2 * x - d * 0.29)) * (1 + d * 0.44);
+          o.position.set(d * sin(a), h * 0.49, d * cos(a));
+          o.rotation.set(0.24, a, 0.18);
+          o.scale.set(0.33, h * 0.71, 0.35).multiplyScalar(clamp(h * 5));
+        },
+        true,
+      );
+      break;
+    case "Shard spray":
+    case "Splinter":
+    case "Ice needles":
+      fan("#91ecff");
+      break;
+    case "Deep chill":
+    case "Choke":
+    case "Ash bind":
+    case "Snow drift":
+      spiral(name === "Ash bind" ? "#6e5c60" : c, true, 1.38);
+      for (let j = -1; j <= 1; j++)
+        puff(lift(p, 0.59).add(V(j, 0, 0)), c, 4.1, 1.12, false);
+      break;
+    case "Frostbite":
+    case "Cold snap":
+    case "Deep freeze":
+      mark("#aafaff");
+      pillars(0x93deff, 6, 1.8, 1.23);
+      break;
+    case "Glacial prison":
+    case "Permafrost":
+    case "Cryostasis":
+      pillars(0x58c8ff, 11, 3.35);
+      pulse("#acfaff");
+      break;
+    case "Forked bolt":
+    case "Cloud fork":
+    case "Light split":
+    case "Thunder vines":
+      flashes(c, 2);
+      break;
+    case "Sky conductor":
+    case "Hot core":
+    case "Ignition":
+      spiral(c, true, 3);
+      flash(lift(p, 2), c, 11, 0.65);
+      break;
+    case "Neural shock":
+    case "Static lock":
+    case "Arc lock":
+      flashes(c, 4);
+      pulse(c);
+      break;
+    case "Thunderhead":
+      cloud(0x273954);
+      rain("#86cfff", gem, 0.05);
+      break;
+    case "Returning blade":
+    case "Twin edge":
+      particles(from, 2, 0.69, gem, c, (o, n, x) => {
+        o.position.copy(dir).multiplyScalar(sin(x * PI));
+        o.position.y += 1.15;
+        o.position.z += (n ? 1 : -1) * sin(tau * x);
+        o.scale.set(0.13, 0.12, 0.77);
+        o.rotation.y = x * 19;
+      });
+      break;
+    case "Shadow twin":
+      sweep(p, "#efe4ff", 0.38, 0.24);
+      break;
+    case "Death mark":
+      mark("#ff456c");
+      break;
+    case "Threefold eclipse":
+      for (let m of (t.victims || victims()).slice(0, 3))
+        sweep(m.o.position, "#ecacff", PI, 0.25);
+      break;
+    case "Firebrand":
+      mark("#ffac22");
+      break;
+    case "Flame jets":
+    case "Hot vents":
+      pillars(0xff8722, 5, 2.34, 1.21);
+      break;
+    case "White heat":
+    case "Flashover":
+      pulse("#fff9c2");
+      fan("#fff9b3", gem, 2.3);
+      break;
+    case "Phoenix storm":
+      phoenix(from, p, yaw);
+      break;
+    case "Foam crest":
+      waves("#c2f6ff");
+      break;
+    case "Riptide":
+      spiral(c, true, 1.15);
+      break;
+    case "Waterlock":
+      pillars(0x42b7ff, 9, 2.7);
+      break;
+    case "Tsunami":
+      waves("#7bdaff");
+      fan("#e6ffff", gem, 3);
+      break;
+    case "Thorn coils":
+    case "Spine lash":
+      spiral("#9ea831", true, 2.8);
+      break;
+    case "Sap drain":
+    case "Toxic sap":
+      particles(p, 24, 0.96, ball, 0xaff43a, (o, n, x) => {
+        const f = clamp(x * 1.4 - (n % 7) * 0.06);
+        o.position.copy(dir).multiplyScalar(-f);
+        o.position.y += 0.7 + sin(PI * f) * 1.62 + f;
+        o.position.z += sin(n) * 0.84 * (1 - f);
+        o.scale.setScalar(0.15 * sin(f * PI));
+      });
+      break;
+    case "Briar canopy":
+    case "Overgrowth":
+    case "Thicket":
+      waves("#8dd53b");
+      spiral("#79a62c", false, 2.5, leafShape);
+      break;
+    case "Ancient grove":
+    case "Cloud forest":
+      crest(p, 5, "tree");
+      break;
+    case "Ram":
+    case "Shield lock":
+      crest(from.clone().lerp(p, 0.26), 2, "shield");
+      break;
+    case "Breach":
+    case "Shatter":
+    case "Cracked shell":
+      fan(0x8e9ba4, rock, 2.56);
+      break;
+    case "Concussion":
+    case "Pressure burst":
+      pulse(c, 3);
+      break;
+    case "Iron phalanx":
+      crest(p, 5, "shield");
+      break;
+    case "Cinders":
+    case "Fire seeds":
+      spiral(c, false, 2.69, rock);
+      break;
+    case "Pyroclast":
+      rain("#fc7b24", rock, 0.28);
+      break;
+    case "Crust break":
+      pillars(0x69352b, 7, 1.82);
+      break;
+    case "Volcano":
+      pillars(0x773827, 9, 1.85, 1.2);
+      fan("#ff8525", rock, 3.56);
+      break;
+    case "Rain curtain":
+      cloud(0x556578);
+      rain("#63dfff", gem, 0.051);
+      break;
+    case "Hail hammer":
+      rain("#d3fcff", rock, 0.31);
+      break;
+    case "Thorn fortress":
+      pillars(0x698c39, 8, 2.61);
+      break;
+    case "Void cut":
+      sweep(p, "#fa69ff", 0.76, 0.24);
+      fan("#7e36b2");
+      break;
+    case "Nightfall":
+      rain("#883098");
+      break;
+    case "Blackout":
+      cloud(0x160e25);
+      spiral("#6e42aa", true);
+      break;
+    case "Event horizon":
+    case "Gravity well":
+      vortex(c);
+      break;
+    case "Condensation":
+      rain("#86dbff", ball, 0.13);
+      break;
+    case "Refraction":
+    case "Northern lights":
+    case "Prism citadel":
+      for (let j = -1; j <= 1; j++)
+        lightning(
+          lift(p, 3.72).add(V(j * 1.8, 0, j * 0.4)),
+          lift(p, 0.8),
+          [0x5effdb, 0xbb73ff, 0xffb885][j + 1],
+          1,
+          j * 0.08 + 0.08,
+        );
+      if (lv === 5) {
+        if (k === 19) crest(p, 5, "mirror");
+        else waves("#60ffce");
+      }
+      break;
+    case "Ricochet":
+    case "Fourth blade":
+      fan("#b2d7ff", gem, 1.14);
+      break;
+    case "Liquid snare":
+    case "Lunar drag":
+      spiral(c, true, 1.67);
+      break;
+    case "Lava armor":
+      crest(from, 3, "shield");
+      break;
+    case "Caldera fort":
+      pillars(0x70291d, 9, 2.34);
+      rain("#ff7038", rock, 0.16);
+      break;
+    case "Rain roots":
+      rain("#4cdad0", gem, 0.05);
+      break;
+    case "Crown fire":
+      crest(p, 3, "tree");
+      rain("#ff821a", rock, 0.17);
+      break;
+    case "Siege drill":
+      spiral("#ffcf45", true, 1.12);
+      break;
+    case "Five banners":
+      crest(from, 5, "banner");
+      break;
+    case "Cold steel":
+      fan("#a39eff");
+      break;
+    case "Fourth mirror":
+      crest(p, 4, "mirror");
+      break;
+    case "Five reflections":
+      crest(p, 5, "mirror");
+      flashes("#b58aff", 5);
+      break;
+    case "Long shot":
+      fan("#ff4261", gem, 0.55);
+      break;
+    case "Solar cannon":
+      pulse("#ff603c", 3);
+      fan("#ffbd44");
+      break;
+    case "Solar reach":
+      spiral("#ff9927", false, 2.01);
+      break;
+  }
+}
+function phoenix(from, p, yaw) {
+  const g = cast(from, 0.96, (o, x) => {
+    o.position.lerpVectors(from, p, clamp(x * 1.36));
+    o.position.y += 1.36 + 1.86 * sin(PI * x);
+    o.scale.setScalar(Math.max(0.001, sin(x * PI) ** 0.52));
+    for (let [j, wing] of o.children.slice(0, 2).entries())
+      wing.rotation.z = (j ? 1 : -1) * (0.36 + 0.75 * sin(12 * x));
+  });
+  g.rotation.y = yaw;
+  for (let side of [-1, 1]) {
+    const wing = group(g);
+    for (let j = 0; j < 8; j++)
+      bar(
+        wing,
+        j % 2 ? "!#ff7b22" : "!#ffdc4c",
+        [0, 0, 0.43 - j * 0.127],
+        [side * (2.39 - j * 0.176), 0.35, -0.36 - j * 0.22],
+        0.175,
+        0,
+        5,
+      );
+  }
+  mesh(g, gem, "!#fff0ad", 0, 0, 0, 0.34, 0.36, 1.31);
+  for (let j = -1; j <= 1; j++)
+    bar(g, "!#ff7631", [0, 0, -0.42], [j * 0.55, 0.26, -2.14], 0.19, 0, 4);
+}
+
+function prepareAttack(t, i, distance) {
+  rangeAttack(t, i, distance);
   t.combo = (t.combo || 0) + 1;
   if (t.k !== 3) return;
-  t.throwing = t.combo % 3 === 2;
+  t.throwing =
+    t.rangeBand === "far" || (t.rangeBand === "mid" && t.combo % 3 === 2);
   if (!t.throwing) return shadowDash(t, i);
   t.victims = targetsFor(t, i);
   for (const [j, m] of t.victims.entries()) {
@@ -1828,11 +2694,11 @@ function elementalHit(t, i, power, near) {
       );
     rumble(5870, 0.79, 0.092);
   }
-  if (k === 9 || k === 10 || k === 17) weather(p, k, r, lv);
+  if ((k === 9 || k === 10 || k === 17) && lv !== 2) weather(p, k, r, lv);
   if (frost) shards(p, r, lv);
   if (fire) fireball(p, r, lv);
   if (roots) rumble(732, 0.65, 0.19);
-  if (k === 14 && lv >= 2)
+  if (k === 14 && (lv === 2 || lv === 5))
     for (let j = 0; j < 3; j++) {
       let g = cast(p, 0.89, (o, x) => {
         o.rotation.y = x * 1.76;
@@ -2045,6 +2911,10 @@ function deployLegion(t, i, power, saved = null) {
               0,
               origin.z + cos((j * tau) / n) * 0.86,
             );
+      if (!returning && p && t.rangeBand === "far") {
+        const flank = sin(PI * clamp(elapsed / 0.66)) * (j % 2 ? -1 : 1);
+        dest.z += flank * 1.34;
+      }
       const dx = dest.x - u.x,
         dz = dest.z - u.z,
         d = Math.hypot(dx, dz),
@@ -2069,6 +2939,9 @@ function deployLegion(t, i, power, saved = null) {
       r.rotation.x = -l.rotation.x;
       blade.rotation.x =
         -0.71 + 2.36 * Math.max(0, 1 - Math.abs(u.cd - 0.41) * 7);
+      if (t.rangeBand === "close")
+        blade.rotation.z = 0.97 * sin(phase) * clamp(u.cd * 3);
+      blade.rotation.y = t.lv === 4 ? elapsed * 12 : 0;
       if (
         returning ||
         !p ||
@@ -2137,7 +3010,9 @@ function extraAttack(t, i, power, near) {
       b = lift(tip, 0.48);
     const ray = cast(a, 0.45, (g, x) => {
       for (const o of g.children)
-        o.scale.x = o.scale.z = o.userData.radius * (1 - x);
+        o.scale.x = o.scale.z =
+          o.userData.radius * (1 - x) * (lv === 5 ? 3.3 : lv === 2 ? 1.74 : 1);
+      if (lv === 5) g.rotation.y = 0.22 * sin(x * tau);
     });
     const v = b.clone().sub(a);
     for (let [r, c] of [
@@ -2198,6 +3073,7 @@ function attack(t, i) {
     power = roster[k][6] * [1, 1.29, 1.66, 2.07, 2.63][lv - 1],
     near = (r) =>
       mobs.filter((m) => m.hp > 0 && m.o.position.distanceTo(p) <= r);
+  if (lv > 1) skillDisplay(t, i);
   if (k === 4 || k === 18) ignite(t);
   if (k === 0 || k === 8) groundStrike(t, i);
   if (k >= 20) return extraAttack(t, i, power, near);
@@ -3662,12 +4538,53 @@ function toggleRange(on) {
     effects: [],
     origin,
     targets,
+    layout,
     t: { k: shown, lv: trialLevel, origin, o, cd: 0, stun: 0 },
     age: 0,
   };
   selectLevel(trialLevel);
 }
-let trialLevel = 1;
+let trialLevel = 1,
+  trialRange = 1;
+function positionTrial() {
+  const { layout, targets, origin, t } = stage;
+  const distance = radius(t) * [0.49, 0.69, 0.92][trialRange];
+  const [x, z] = layout[0];
+  // Keep the entire formation on the training platform at long range.
+  const wallDemo = [11, 16].includes(t.k);
+  const shift = wallDemo
+    ? 0
+    : Math.max(
+        distance - x - 3.85,
+        Math.min(1.28 - x, Math.max(-1.27, distance - x - 3.3)),
+      );
+  const dz = wallDemo && trialRange === 0 ? 1.55 : 0;
+  origin.set(x + shift - Math.sqrt(distance ** 2 - dz ** 2), 0.16, z + dz);
+  targets.forEach((m, j) => {
+    // At the edge of range, spread the targets across the lane so
+    // Threefold Eclipse and Five Banners can show their full formations.
+    const spread = trialRange === 2 && (t.k === 3 || t.k === 20);
+    const [a, b] =
+      spread && j > 0
+        ? [
+            [x, z],
+            [x - 0.86, z - 1.67],
+            [x - 0.47, z + 1.65],
+            [x - 1.35, z - 3.34],
+            [x - 1.43, z + 3.27],
+            [x + 1.59, z - 0.89],
+          ][j]
+        : layout[j];
+    const limit = Math.sqrt(4.98 ** 2 - b * b);
+    m.o.position.set(Math.min(limit, a + shift), 0.17, b);
+    m.o.rotation.set(0, -1.32, 0);
+    m.ram = 0;
+  });
+  t.facing = Math.atan2(targets[0].o.position.x - origin.x, -dz);
+  t.o.position.copy(origin);
+  t.o.rotation.y = t.facing;
+}
+
 function selectLevel(lv) {
   trialLevel = lv;
   if (!stage) return;
@@ -3679,6 +4596,11 @@ function selectLevel(lv) {
   stage.lights.forEach((l) => (l.intensity = 0));
   let t = stage.t;
   t.lv = lv;
+  positionTrial();
+  document.querySelectorAll("#distances button").forEach((b, i) => {
+    b.classList.toggle("chosen", i === trialRange);
+    b.setAttribute("aria-pressed", String(i === trialRange));
+  });
   delete t.squad;
   delete t.wall;
   t.combo = 0;
@@ -3727,10 +4649,7 @@ function showAttack(dt) {
       stage.started = stage.fired = false;
       if (wallDemo) {
         delete t.wall;
-        mobs.forEach((m, j) => {
-          m.o.position.x = [1.64, 2.94, 3.91][j];
-          m.ram = 0;
-        });
+        positionTrial();
       }
       sec = 0;
       t.p = null;
@@ -3752,7 +4671,7 @@ function showAttack(dt) {
           burn: 0,
           dot: 0,
         });
-      prepareAttack(t, 0);
+      prepareAttack(t, 0, v.length());
     }
     t.cd = roster[t.k][5] - (sec - 0.27);
     if (sec >= 0.54 && !stage.fired) {
@@ -4030,6 +4949,7 @@ function animateSuit(t, i) {
       torso.rotation.x -= 0.56 * hit;
     }
   }
+  releasePose(t, elapsed, draw, hit);
 }
 
 function monster(k) {
@@ -5282,10 +6202,15 @@ function tick(dt) {
     if (!m) return;
     t.wind = 0.27;
     t.cd = roster[k][5];
-    t.p = at(m.d + m.v * (m.slow > 0 ? 0.12 : 0.27));
+    t.p = at(
+      m.d +
+        (m.root > 0 || (m.k === 5 && m.windup > 0)
+          ? 0
+          : m.v * (m.slow > 0 ? 0.12 : 0.27)),
+    );
     let dir = t.p.clone().sub(pads[i]);
     t.angle = Math.atan2(dir.x, dir.z);
-    prepareAttack(t, i);
+    prepareAttack(t, i, m.o.position.distanceTo(pads[i]));
   });
   advanceFX(dt);
   let dead = mobs.filter((m) => m.hp <= 0);
@@ -5321,7 +6246,7 @@ function tick(dt) {
   }
 }
 function radius(t) {
-  return roster[t.k][4] + 0.36 * (t.lv - 1) + perks[1] * 0.52;
+  return roster[t.k][4] + 0.36 * (t.lv - 1) + (t.origin ? 0 : perks[1] * 0.52);
 }
 function dialog(title, body, buttons) {
   paused = true;
@@ -5836,6 +6761,12 @@ $("#foes").onclick = () => {
 $("#test").onclick = () => toggleRange(foeView || !stage);
 $("#supply").onclick = endlessUpgrade;
 for (let n = 1; n <= 5; n++) btn($("#levels"), String(n), () => selectLevel(n));
+["Close", "Mid", "Far"].forEach((name, j) =>
+  btn($("#distances"), name, () => {
+    trialRange = j;
+    selectLevel(trialLevel);
+  }),
+);
 $("#prev").onclick = () => cycle(-1);
 $("#after").onclick = () => cycle(1);
 $("#begin").onclick = () => exitBay(true);

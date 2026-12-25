@@ -330,3 +330,31 @@ button:disabled {
 #foes {
   color: #ffbd90;
 }
+#distances {
+  display: flex;
+  gap: 0.48vw;
+  margin: -0.65vw 0 1.05vw;
+}
+#hangar #distances button {
+  padding: 0.38vw 0.91vw;
+  font-size: 1.25vw;
+}
+#hangar #distances .chosen {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+body.foes #distances {
+  display: none;
+}
+@media (min-aspect-ratio: 17/10) {
+  .practice #drill {
+    top: 40%;
+  }
+  #ability p {
+    margin: 0.4vw 0;
+  }
+}
+#hangar #distances button,
+#hangar #levels button {
+  transition: transform 0.16s;
+}
