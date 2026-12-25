@@ -41,11 +41,13 @@ Click **Difficulty** on the opening screen to cycle through the three modes. You
 
 ## Your first run
 
-Pick a hero, then click a **+** pad. Select a deployed hero to upgrade, inspect skills, sell or fuse. In the Forge, try Earth + Fire. You can use the result as an ingredient in another recipe.
+Pick a hero, then click a **+** pad, or select the pad first. A yellow ring marks your selection. A thin white outline follows your pointer. Select a deployed hero to upgrade, inspect skills, sell or fuse. In the Forge, try Earth + Fire. You can use the result as an ingredient in another recipe.
 
 Clear waves **2, 4, 7 and 10** to unlock hero levels **2, 3, 4 and 5** for this run. An ↑ on a hero means you can afford the next level. Select that hero and click **Upgrade** to spend gold. Each wave a hero completes earns 1 XP toward a 15% discount, up to 30%. Buying a level resets that hero’s XP. Heroes stay at their current level until you upgrade them.
 
 A red marker under a hero means a boss is winding up an attack. Aim Meteor at the boss to interrupt it. A broken suit reboots in four seconds. Shield heroes protect nearby teammates, and the Supplies menu lets you spend spare gold on repairs or team damage.
+
+A cyan wing beside a health bar marks a flying enemy. Watch for Kage’s shuriken, Kazan’s spinning hammer and Tetsu’s shield throws, even at close range.
 
 ![A boss wave at Sunfall Crossing](docs/battle.png)
 

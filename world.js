@@ -1958,7 +1958,7 @@ function rangeAttack(t, i, distance) {
 }
 
 // Short-lived geometry only. Damage and control stay in the combat routines.
-function skillDisplay(t, i) {
+function skillDisplay(t, i, lane) {
   const { k, p, lv } = t,
     from = t.origin || pads[i],
     name = technique(t)[0];
@@ -1968,10 +1968,11 @@ function skillDisplay(t, i) {
     yaw = Math.atan2(dir.x, dir.z);
   const victims = () =>
     mobs
-      .filter((m) => m.hp > 0 && m.o.position.distanceToSquared(p) < 12)
+      .filter((m) => m.hp > 0 && m.o.position.distanceToSquared(lane) < 12)
       .sort(
         (a, b) =>
-          a.o.position.distanceToSquared(p) - b.o.position.distanceToSquared(p),
+          a.o.position.distanceToSquared(lane) -
+          b.o.position.distanceToSquared(lane),
       )
       .slice(0, 5);
   const fan = (col, shape = gem, high = 1.6) => {
@@ -2061,7 +2062,7 @@ function skillDisplay(t, i) {
   };
   const flashes = (col, n = 3) => {
     for (const [j, m] of victims().slice(0, n).entries()) {
-      const q = lift(m.o.position, 1);
+      const q = lift(effectBase(m), 1);
       lightning(lift(p, 2.9), q, col, 1.05, 0.08 * j);
       puff(q, col, 1.86, 0.56);
     }
@@ -2119,7 +2120,7 @@ function skillDisplay(t, i) {
   };
   const mark = (col) => {
     for (let m of victims().slice(0, 3)) {
-      const q = lift(m.o.position, 1.66);
+      const q = lift(effectBase(m), 1.66);
       const g = cast(q, 0.79, (o, x) => {
         o.scale.setScalar(sin(x * PI) ** 0.55);
         o.position.y = q.y + x * 0.41;
@@ -2260,7 +2261,7 @@ function skillDisplay(t, i) {
       break;
     case "Threefold eclipse":
       for (let m of (t.victims || victims()).slice(0, 3))
-        sweep(m.o.position, "#ecacff", PI, 0.25);
+        sweep(effectBase(m), "#ecacff", PI, 0.25);
       break;
     case "Firebrand":
       mark("#ffac22");
@@ -2465,18 +2466,79 @@ function phoenix(from, p, yaw) {
     bar(g, "!#ff7631", [0, 0, -0.42], [j * 0.55, 0.26, -2.14], 0.19, 0, 4);
 }
 
-function prepareAttack(t, i, distance) {
-  rangeAttack(t, i, distance);
+// Keep lane coordinates for reach, splash and pathfinding. Aim at the
+// rendered body instead, including Vesper's dive and Nyx's windup.
+const airborne = (m) => m?.id === 1 || m?.id === 6;
+function flightBase(m, clock) {
+  const a = clock * (m.id === 1 ? 18 : 9) + m.phase;
+  const p = (m.home || at(m.d)).clone();
+  const rise = m.id === 6 && m.windup > 0 ? 0.73 * (1 - m.windup / m.total) : 0;
+  p.y = (stage ? 1.18 : 2.06) + 0.16 * sin(a * 0.47) + rise;
+  if (m.id === 1 && m.dive > 0) p.lerp(m.diveTo, sin((PI * m.dive) / 0.49));
+  return p;
+}
+function effectBase(m) {
+  return airborne(m) ? flightBase(m, sim) : m.o.position;
+}
+function hitPoint(m) {
+  return airborne(m)
+    ? lift(flightBase(m, sim), m.id === 6 ? 0.98 : 0.55)
+    : lift(m.o.position, 0.69);
+}
+const throwsWeapon = (k) => [0, 7, 8, 11, 12, 15, 16, 19, 21].includes(k);
+function throwWeapon(start, m, k, duration = 0.27) {
+  const glow = "!" + roster[k][2],
+    hammer = k === 0 || k === 8;
+  const g = cast(start, duration, (o, x) => {
+    const u = clamp((x - 0.25) / 0.75);
+    const end = hitPoint(m);
+    o.position.lerpVectors(start, end, u);
+    o.position.y += 0.54 * sin(PI * u);
+    o.rotation.y = Math.atan2(end.x - start.x, end.z - start.z);
+    o.children[0].rotation[hammer ? "x" : "y"] = tau * 2 * u;
+    o.scale.setScalar(clamp(x * 6) * (k === 20 ? 0.61 : 1));
+  });
+  const weapon = group(g);
+  if (hammer) {
+    box(weapon, chrome, 0, -0.21, 0, 0.13, 1.09, 0.13);
+    box(weapon, plate, 0, 0.29, 0, 0.49, 0.48, 0.94);
+    for (const z of [-0.42, 0.42])
+      box(weapon, glow, 0, 0.29, z, 0.53, 0.52, 0.1);
+  } else if (guard(k) || k === 20) {
+    mesh(weapon, cyl(8), paint[k], 0, 0, 0, 0.59, 0.15, 0.59);
+    hoop(weapon, glow, 0, 0.08, 0, 0.51, 0.065);
+    box(weapon, glow, 0, 0.09, 0, 0.61, 0.04, 0.12);
+  } else {
+    for (const side of [-1, 1]) {
+      bar(weapon, chrome, [0, 0, 0], [side * 0.84, 0, 0.28], 0.19, 0, 4);
+      bar(weapon, glow, [0, 0, 0.16], [side * 0.84, 0, 0.28], 0.084, 0, 4);
+    }
+  }
+  for (const side of [-1, 1])
+    bar(g, glow, [side * 0.15, 0, 0], [side * 0.15, -0.12, -1.09], 0.052, 0);
+}
+function prepareAttack(t, i, distance, target) {
+  t.air = airborne(target);
+  t.victims = null;
+  if (t.air) {
+    t.rangeBand = "far";
+    if (t.k !== 3 && t.k !== 20) {
+      t.victims = [target];
+      if (throwsWeapon(t.k)) throwWeapon(palm(t, 0), target, t.k);
+    }
+  } else rangeAttack(t, i, distance);
   t.combo = (t.combo || 0) + 1;
   if (t.k !== 3) return;
-  t.throwing =
-    t.rangeBand === "far" || (t.rangeBand === "mid" && t.combo % 3 === 2);
-  if (!t.throwing) return shadowDash(t, i);
   t.victims = targetsFor(t, i);
+  t.throwing =
+    t.victims.some(airborne) ||
+    t.rangeBand === "far" ||
+    (t.rangeBand === "mid" && t.combo % 3 === 2);
+  if (!t.throwing) return shadowDash(t, i);
   for (const [j, m] of t.victims.entries()) {
     const from = palm(t, 0);
     const g = cast(from, 0.27, (g, x) => {
-      const p = lift(m.o.position, 0.72);
+      const p = hitPoint(m);
       g.position.copy(palm(t, 0)).lerp(p, clamp((x - 0.32) / 0.68));
       g.position.y += 0.24 * sin(x * PI);
       g.rotation.y = x * tau * 3;
@@ -2593,7 +2655,7 @@ function raiseWall(t, front, saved) {
 }
 function intercept(m, before, dt, team) {
   m.ram = Math.max(0, (m.ram || 0) - dt);
-  if (!stage && (m.id === 1 || m.id === 6)) return false;
+  if (!stage && airborne(m)) return false;
   let wall;
   for (const t of team) {
     const w = t?.wall;
@@ -2614,7 +2676,6 @@ function intercept(m, before, dt, team) {
 }
 
 function shadowDash(t, i) {
-  t.victims = targetsFor(t, i);
   let origin = t.origin || pads[i];
   for (let [j, m] of t.victims.entries()) {
     let target = m.o.position.clone();
@@ -2672,9 +2733,13 @@ function elementalHit(t, i, power, near) {
     frost = [10, 14, 19].includes(k),
     storm = [9, 12, 14, 17, 19].includes(k);
   let victims = near(r);
-  if (k === 11 || k === 16) raiseWall(t, victims[0]);
+  if (k === 11 || k === 16)
+    raiseWall(
+      t,
+      victims.find((m) => !airborne(m)),
+    );
   else if (guard(k)) barrier(from.clone().lerp(p, 0.23), k, 1, from);
-  if (k === 8) fracture(p, r, k);
+  if (k === 8 && !t.air) fracture(p, r, k);
   if (k === 5) water(p, k, r, lv, from);
   if (k === 15) fanBlades(p, r, lv);
   if (k === 9 && lv === 5) {
@@ -2731,7 +2796,7 @@ function elementalHit(t, i, power, near) {
     let n = lv === 5 ? 3 : lv >= 3 ? 2 : 1;
     for (let j = 0; j < n; j++)
       sky(
-        victims[j]?.o.position || p.clone().add(V(j * 0.47, 0, 0)),
+        victims[j] ? effectBase(victims[j]) : p.clone().add(V(j * 0.47, 0, 0)),
         j,
         roster[k][2],
       );
@@ -2739,7 +2804,7 @@ function elementalHit(t, i, power, near) {
   }
   if (lv === 5 && [4, 7, 8, 16, 18].includes(k)) {
     for (let m of extras(victims, from, radius(t) + 1.5, 2)) {
-      if (fire) fireball(m.o.position, 0.86, lv);
+      if (fire) fireball(effectBase(m), 0.86, lv);
       else burst(m.o.position, "!#acefff");
       damage(m, power * 0.6, k);
       if (fire) {
@@ -2778,7 +2843,7 @@ function elementalHit(t, i, power, near) {
         lv === 5 ? 1.6 : lv >= 4 ? 1.02 : k === 17 && lv >= 2 ? 0.89 : 0.68;
       stop(m, dur);
       if (roots && idx < 6)
-        bind(m.o.position, k, lv, dur * (m.k === 5 ? 0.29 : 1));
+        bind(effectBase(m), k, lv, dur * (m.k === 5 ? 0.29 : 1));
     }
     if (frost) m.slow = k === 14 && lv >= 2 ? 3.3 : 2.3;
     if (lv >= 4 && [5, 7, 9, 12, 14, 15].includes(k)) stop(m, 0.32);
@@ -2956,6 +3021,16 @@ function deployLegion(t, i, power, saved = null) {
       )
         return;
       u.cd = 0.58;
+      if (airborne(target)) {
+        throwWeapon(lift(o.position, 0.72), target, 20, 0.18);
+        cast(V(), 0.18, (_, x) => {
+          if (x < 1 || target.hp <= 0 || !mobs.includes(target)) return;
+          if (t.lv >= 4) target.exposed = Math.max(target.exposed, 1.7);
+          damage(target, power * 0.31, 20);
+          burst(hitPoint(target), "!#ffcd62", 4, 0.37);
+        });
+        return;
+      }
       stop(target, t.lv >= 2 ? 0.51 : 0.29);
       if (t.lv >= 4) target.exposed = Math.max(target.exposed, 1.7);
       damage(target, power * 0.31, 20);
@@ -2974,7 +3049,7 @@ function deployLegion(t, i, power, saved = null) {
     tone(150, 780, 0.27);
   }
 }
-function extraAttack(t, i, power, near) {
+function extraAttack(t, i, power, near, lane) {
   const { k, p, lv } = t,
     from = t.origin || pads[i];
   if (k === 20) return deployLegion(t, i, power);
@@ -2984,7 +3059,7 @@ function extraAttack(t, i, power, near) {
       lv === 5 ? 5 : lv >= 3 ? 4 : 3,
     );
     for (let [j, m] of targets.entries()) {
-      const q = m.o.position.clone();
+      const q = effectBase(m).clone();
       sweep(q, 0xc097ff, j * 2.5);
       shards(q, 0.63, 1);
       const g = cast(q, 0.62, (g, x) => {
@@ -3007,13 +3082,13 @@ function extraAttack(t, i, power, near) {
       damage(m, power * (lv >= 2 && ice ? 1.42 : 1), k);
     }
   } else if (k === 22) {
-    const dir = p.clone().sub(from).normalize();
+    const dir = lane.clone().sub(from).normalize();
     const tip = from
         .clone()
         .addScaledVector(dir, radius(t) + (lv >= 3 ? 1.96 : 0.65)),
       line = new T.Line3(from, tip);
     const a = lift(from, 2.69),
-      b = lift(tip, 0.48);
+      b = t.air ? lift(p, 0.74) : lift(tip, 0.48);
     const ray = cast(a, 0.45, (g, x) => {
       for (const o of g.children)
         o.scale.x = o.scale.z =
@@ -3041,7 +3116,7 @@ function extraAttack(t, i, power, near) {
         m.burn = lv >= 2 ? 3 : 1.65;
         if (lv >= 4 && hot) stop(m, 0.4);
         damage(m, power, k);
-        puff(lift(m.o.position, 0.44), 0xff4627, 1.76);
+        puff(lift(effectBase(m), 0.44), 0xff4627, 1.76);
       }
   } else {
     const area = lv >= 3 ? 3.38 : 2.49;
@@ -3065,7 +3140,7 @@ function extraAttack(t, i, power, near) {
       if (j < 5)
         lightning(
           lift(p, 1),
-          lift(m.o.position, 0.47),
+          lift(effectBase(m), 0.47),
           j % 2 ? 0xff814a : 0x6baaff,
           0.7,
         );
@@ -3074,20 +3149,30 @@ function extraAttack(t, i, power, near) {
 }
 
 function attack(t, i) {
+  const target = t.air && t.k !== 3 && t.victims?.[0];
+  const lane = target ? target.o.position.clone() : t.p;
+  if (target) {
+    t.p = flightBase(target, sim);
+    t.victims = null;
+    if (throwsWeapon(t.k)) {
+      burst(hitPoint(target), "!" + roster[t.k][2], 9, 0.86);
+      flash(t.p, roster[t.k][2], 5);
+    }
+  }
   let { k, lv, p } = t,
     from = t.origin || pads[i],
     power = roster[k][6] * [1, 1.29, 1.66, 2.07, 2.63][lv - 1],
     near = (r) =>
-      mobs.filter((m) => m.hp > 0 && m.o.position.distanceTo(p) <= r);
-  if (lv > 1) skillDisplay(t, i);
+      mobs.filter((m) => m.hp > 0 && m.o.position.distanceTo(lane) <= r);
+  if (lv > 1) skillDisplay(t, i, lane);
   if (k === 4 || k === 18) ignite(t);
-  if (k === 0 || k === 8) groundStrike(t, i);
-  if (k >= 20) return extraAttack(t, i, power, near);
+  if (!t.air && (k === 0 || k === 8)) groundStrike(t, i);
+  if (k >= 20) return extraAttack(t, i, power, near, lane);
   if (k >= 4) return elementalHit(t, i, power, near);
   if (k === 0) {
     let r = lv === 1 ? 1.95 : lv === 5 ? 2.68 : 2.24,
       victims = near(r);
-    fracture(p, r, k);
+    if (!t.air) fracture(p, r, k);
     for (let m of victims) {
       if (lv >= 3) m.exposed = 3;
       if (lv >= 4) stop(m, 0.28);
@@ -3095,7 +3180,8 @@ function attack(t, i) {
     }
     if (lv === 5)
       for (let m of extras(victims, from, radius(t) + 1.68, 3)) {
-        fracture(m.o.position, 0.83, k);
+        if (airborne(m)) burst(hitPoint(m), "!#ffbc5a");
+        else fracture(m.o.position, 0.83, k);
         damage(m, power * 0.54, k);
       }
   }
@@ -3107,37 +3193,33 @@ function attack(t, i) {
       if (lv >= 3) m.slow = 3.25;
       if (lv === 5) {
         stop(m, 0.82);
-        shards(m.o.position, 0.74, 1);
+        shards(effectBase(m), 0.74, 1);
       }
     }
   }
   if (k === 2) {
     let seen = [],
       source = lift(from, 2.68),
-      m = near(1.72)[0],
+      m = target?.hp > 0 ? target : near(1.72)[0],
       limit = lv === 5 ? 6 : lv >= 2 ? 5 : 4;
     thunder();
     for (let j = 0; j < limit && m; j++) {
-      let b = lift(m.o.position, 0.69);
+      let b = hitPoint(m);
       let parent = seen.at(-1);
       if (parent && lv >= 2)
         for (let n of seen)
           if (n.o.position.distanceTo(b) < parent.o.position.distanceTo(b))
             parent = n;
       lightning(
-        j === 2 && lv >= 2
-          ? source
-          : j
-            ? lift(parent.o.position, 0.69)
-            : source,
+        j === 2 && lv >= 2 ? source : j ? hitPoint(parent) : source,
         b,
         0x469cff,
         j ? 0.84 : 1.25,
         j * 0.031,
       );
-      if (j === 0) flash(m.o.position, 0x469cff, 10);
+      if (j === 0) flash(effectBase(m), 0x469cff, 10);
       let overhead = lv >= 3 && j < (lv === 5 ? 3 : 1);
-      if (overhead) sky(m.o.position, j);
+      if (overhead) sky(effectBase(m), j);
       if (lv >= 4) stop(m, 0.21);
       damage(m, power * (overhead ? 1.26 : 1), k);
       seen.push(m);
@@ -3146,7 +3228,7 @@ function attack(t, i) {
         (n) =>
           n.hp > 0 &&
           !seen.includes(n) &&
-          (n.o.position.distanceTo(b) < 3.55 ||
+          (n.o.position.distanceTo(seen.at(-1).o.position) < 3.55 ||
             (lv >= 2 &&
               seen.some((q) => q.o.position.distanceTo(n.o.position) < 3.55))),
       );
@@ -3156,14 +3238,14 @@ function attack(t, i) {
     let picked = t.victims || targetsFor(t, i),
       hit = new Set();
     for (let [j, m] of picked.entries()) {
-      let q = m.o.position.clone();
+      let q = effectBase(m).clone();
       sweep(q, 0xe195ff, j * 2.3);
       flash(q, 0xb982fa, 3);
       if (lv >= 2) {
         sweep(q, 0xb587ed, PI + j, 0.13);
         if (m.hp > 0) damage(m, power * 0.24, k);
       }
-      let line = new T.Line3(from, q);
+      let line = new T.Line3(from, m.o.position);
       for (let n of mobs) {
         if (hit.has(n) || n.hp <= 0) continue;
         if (
@@ -3569,8 +3651,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 const paint = [
   0xb24f20, 0xe0ebee, 0x214677, 0x4c396b, 0xbd2916, 0x1376a9, 0x35704b,
-  0x9eafbf, 0x802917, 0x354a8e, 0x84adc0, 0x426942, 0x342342, 0xbd8772,
-  0x6251bc, 0xa4afc2, 0x4e3441, 0x137347, 0xac3b19, 0xae6fd6, 0xcea043,
+  0x9eafbf, 0x352833, 0x354a8e, 0x84adc0, 0x426942, 0x342342, 0xbd8772,
+  0x6251bc, 0xa4afc2, 0x4e3441, 0x137347, 0xed5413, 0xae6fd6, 0xcea043,
   0x494491, 0xbb2c57, 0x424d88,
 ];
 const plate = 0x364354,
@@ -3729,10 +3811,91 @@ function signature(k, rig, head, chest, glow, col) {
         ).rotation.z = s * 0.28;
       continue;
     }
-    if ([4, 6, 8, 11, 13, 17, 18].includes(k)) {
-      const fuel = [4, 13, 18].includes(k),
+    if (k === 8) {
+      // Volcano vents: layered basalt with a visible molten core.
+      pod.rotation.z = -s * 0.32;
+      pod.rotation.x = -0.23;
+      for (let j = 0; j < 3; j++) {
+        const y = 0.08 + j * 0.22;
+        bar(
+          pod,
+          j === 1 ? col : carbon,
+          [0, y - 0.18, 0],
+          [0, y, 0],
+          0.26 - j * 0.018,
+          0.87,
+          6,
+        );
+        bar(pod, glow, [0, y, 0], [0, y + 0.044, 0], 0.188, 1, 6);
+      }
+      bar(pod, "!#ffbd3a", [0, 0.56, 0], [0, 0.58, 0], 0.12, 1, 6);
+      panel(
+        chest,
+        glow,
+        s * 0.146,
+        0.67,
+        0.235,
+        0.29,
+        0.078,
+        0.065,
+      ).rotation.z = s * 0.61;
+      panel(head, carbon, s * 0.166, -0.05, 0.088, 0.099, 0.25, 0.21);
+      continue;
+    }
+    if (k === 18) {
+      // Split swept jet vanes with pale ceramic leading edges.
+      pod.rotation.x = -0.68;
+      pod.rotation.z = -s * 0.81;
+      for (let j = 0; j < 3; j++) {
+        const x = s * j * 0.18,
+          h = 1.12 - j * 0.26;
+        const vane = group(pod, x, -j * 0.11, -j * 0.054);
+        vane.rotation.z = -s * j * 0.21;
+        loft(
+          vane,
+          j === 0 ? 0xffe7b0 : col,
+          [
+            [-0.14, 0.082, 0.1],
+            [0.23, 0.116, 0.11],
+            [h, 0.012, 0.024, -0.21, s * 0.08],
+          ],
+          6,
+        );
+        bar(
+          vane,
+          j === 0 ? "!#ff7422" : "!#ffdd58",
+          [0, 0.02, 0.104],
+          [s * 0.077, h, -0.18],
+          0.046,
+          0,
+          4,
+        );
+      }
+      panel(
+        head,
+        0xffdda2,
+        s * 0.151,
+        0.046,
+        0.034,
+        0.062,
+        0.146,
+        0.31,
+      ).rotation.x = 0.45;
+      bar(
+        chest,
+        "!#ffe88b",
+        [0, 0.51, 0.22],
+        [s * 0.31, 0.85, 0.184],
+        0.054,
+        0.24,
+        4,
+      );
+      continue;
+    }
+    if ([4, 6, 11, 13, 17].includes(k)) {
+      const fuel = [4, 13].includes(k),
         h = k === 13 ? 0.91 : k === 17 ? 0.68 : 0.52;
-      pod.rotation.z = -s * (k === 18 ? 0.95 : k === 8 ? 0.58 : 0.18);
+      pod.rotation.z = -s * 0.18;
       bar(pod, carbon, [0, -0.43, 0], [0, h, 0], 0.183, 1, 10);
       bar(
         pod,
@@ -3752,10 +3915,10 @@ function signature(k, rig, head, chest, glow, col) {
           0.207,
         );
       bar(pod, glow, [0, h + 0.04, 0], [0, h + 0.06, 0], 0.132);
-      if (k === 8 || k === 13)
+      if (k === 13)
         for (let j = 0; j < 3; j++)
           panel(pod, glow, 0, h - 0.23 - j * 0.105, 0.188, 0.118, 0.037, 0.02);
-      if (!fuel && k !== 8) {
+      if (!fuel) {
         for (let j = 0; j < 3; j++)
           mesh(
             pod,
@@ -3850,7 +4013,8 @@ function suit(k) {
   const heavy = k === 0 || guard(k) || k === 8,
     blade = [3, 12, 15, 21].includes(k),
     wings = [2, 9, 14, 17, 19, 22, 23].includes(k);
-  const width = heavy ? 1.079 : blade ? 0.93 : 1;
+  const width =
+    k === 8 ? 1.21 : k === 18 ? 0.92 : heavy ? 1.079 : blade ? 0.93 : 1;
   torso.scale.x = width;
   // Hip harness, segmented flexible abdomen and articulated cuirass.
   loft(chest, seal, [
@@ -4262,6 +4426,37 @@ function suit(k) {
     ]);
     let pad = group(upper, s * 0.049, 0, 0);
     pad.scale.setScalar(heavy ? 1.24 : 1);
+    if (k === 8) {
+      for (let j = 0; j < 3; j++) {
+        const x = s * (0.049 + j * 0.062),
+          y = 0.14 - j * 0.115;
+        panel(
+          pad,
+          j === 1 ? 0x602928 : carbon,
+          x,
+          y,
+          0,
+          0.37,
+          0.126,
+          0.46,
+        ).rotation.z = s * 0.22;
+        panel(pad, glow, x, y - 0.041, 0.23, 0.31, 0.032, 0.021).rotation.z =
+          s * 0.22;
+      }
+    }
+    if (k === 18) {
+      panel(pad, 0xffdda2, 0, 0.084, 0, 0.34, 0.125, 0.36).rotation.z =
+        -s * 0.35;
+      bar(
+        fore,
+        "!#ffd14d",
+        [s * 0.12, -0.48, 0],
+        [s * 0.23, 0.15, -0.25],
+        0.076,
+        0,
+        4,
+      );
+    }
     loft(pad, carbon, [
       [-0.177, 0.147, 0.154],
       [-0.108, 0.168, 0.182],
@@ -4370,6 +4565,13 @@ function suit(k) {
           panel(tool, c, x, 0.941, 0, r, 0.331, 0.281);
         for (let s of [-1, 1])
           panel(tool, glow, s * 0.169, 0.938, 0.144, 0.035, 0.23, 0.015);
+        if (k === 8) {
+          tool.scale.setScalar(1.16);
+          for (const side of [-1, 1]) {
+            panel(tool, glow, side * 0.31, 0.94, 0, 0.073, 0.41, 0.35);
+            panel(tool, carbon, side * 0.415, 0.94, 0, 0.138, 0.43, 0.38);
+          }
+        }
         weld(tool);
       } else if (guard(k) || k === 20) {
         let shield = group(tool, -0.06, 0.19, 0.21);
@@ -5072,8 +5274,11 @@ function animateSuit(t, i) {
   left.rotation.x = 0.08;
   right.children[1].rotation.x = 0.224;
   left.children[1].rotation.x = 0.102;
-  if (k === 0 || k === 8)
-    arm.children[1].children[1].rotation.set(1.06, 0.32, -0.61);
+  if (k === 0 || k === 8) {
+    const hammer = arm.children[1].children[1];
+    hammer.visible = !(t.air && attack && elapsed > 0.06 && elapsed < 0.43);
+    hammer.rotation.set(1.06, 0.32, -0.61);
+  }
   // Pose timing follows the attack clock, including slowed or paused attacks.
   if (!attack) return;
   const wind = clamp(elapsed / 0.17),
@@ -5088,6 +5293,16 @@ function animateSuit(t, i) {
     left.rotation.x += 0.18 * d;
     torso.position.y -= 0.11 * d;
   };
+  if (t.air && throwsWeapon(k)) {
+    brace(strike);
+    torso.rotation.y += 0.87 * draw - 0.66 * hit;
+    head.rotation.x -= 0.51 * strike;
+    arm.rotation.x -= 2.81 * draw + 1.97 * hit;
+    arm.rotation.z += 0.71 * draw;
+    elbow.rotation.x -= 1.05 * draw;
+    other.rotation.z -= 0.89 * strike;
+    return;
+  }
   if (k === 0 || k === 8) {
     brace(hit);
     torso.position.y -= 0.18 * hit;
@@ -5992,7 +6207,7 @@ function shot(start, i, color, kind, power) {
 }
 function executeFoe(m) {
   let { id, aim, enraged } = m,
-    p = m.o.position.clone(),
+    p = effectBase(m).clone(),
     c = hostile[id][2],
     start = lift(p, id >= 5 ? 1.67 : 0.7);
   let targets = aim.filter((i) => towers[i] && towers[i].down <= 0);
@@ -6117,8 +6332,8 @@ function enemyAI(m, dt) {
   if (big && !m.enraged && m.hp <= m.max * 0.5) {
     m.enraged = true;
     m.wait = Math.min(m.wait, 0.58);
-    flash(m.o.position, hostile[id][2], 11);
-    burst(m.o.position, "!" + hostile[id][2], 19, 2.12);
+    flash(effectBase(m), hostile[id][2], 11);
+    burst(effectBase(m), "!" + hostile[id][2], 19, 2.12);
   }
   if (m.windup > 0) {
     if (m.root > 0 && !big) {
@@ -6183,14 +6398,13 @@ function poseFoe(m, v, clock) {
   let facing =
     charge && m.aim.length ? pads[m.aim[0]].clone().sub(o.position) : v;
   o.rotation.y = Math.atan2(facing.x, facing.z);
-  o.position.y =
-    0.18 + ([1, 6].includes(id) ? 1 + 0.14 * sin(a * 0.47) : 0.055 * sin(a));
+  if (airborne(m)) o.position.copy(flightBase(m, clock));
+  else o.position.y = 0.18 + 0.055 * sin(a);
   body.rotation.x = m.hit > 0 ? -0.22 : -charge * 0.36 + hit * 0.33;
   body.rotation.z = 0.046 * sin(a);
   l.rotation.z = sin(a) * 0.56;
   r.rotation.z = -l.rotation.z;
   if (id === 1 && m.dive > 0) {
-    o.position.lerp(m.diveTo, sin((PI * m.dive) / 0.49));
     body.rotation.x = 0.62;
   }
   if (id === 2 || id === 5) {
@@ -6209,7 +6423,6 @@ function poseFoe(m, v, clock) {
   if (id === 6) {
     l.rotation.z = sin(a * 0.6) * 0.53 + charge;
     r.rotation.z = -l.rotation.z;
-    o.position.y += charge * 0.73;
   }
   if (id === 7) {
     l.rotation.z = 0.096 * sin(a) + 0.29 * charge;
@@ -6715,6 +6928,7 @@ function spawn(k, d = 0) {
     o = beasts[id].clone(),
     el = label("hp");
   el.innerHTML = "<i></i>";
+  if (airborne({ id })) el.classList.add("flying");
   scene.add(o);
   o.position.copy(at(d));
   mobs.push({
@@ -6863,7 +7077,7 @@ function tick(dt) {
     );
     let dir = t.p.clone().sub(pads[i]);
     t.angle = Math.atan2(dir.x, dir.z);
-    prepareAttack(t, i, m.o.position.distanceTo(pads[i]));
+    prepareAttack(t, i, m.o.position.distanceTo(pads[i]), m);
   });
   advanceFX(dt);
   let dead = mobs.filter((m) => m.hp <= 0);
@@ -7023,7 +7237,7 @@ function pause(help = false) {
   dialog(
     help ? "FIELD GUIDE" : "PAUSED",
     help
-      ? "Endless defense. Bosses arrive every fifth wave. Pick a hero and a + pad to recruit. Clear waves 2, 4, 7 and 10 to unlock upgrades. Select a hero and spend gold to level up. Each XP gives 15% off, up to 30%. Enemies evolve at waves 4, 8, 12 and 16. Bosses gain a level every five waves. Change difficulty from the top bar. Changes during battle start next wave. Level 5 unlocks mastery. Shields recharge each wave and prevent stuns within range. The strongest shield of each element contributes. Forge discoveries are saved in this browser when storage is available.<br><br>Goro shatters chilled foes for 65% bonus damage. Yuki raises slowing ice. Raijin chains lightning across four targets. Kage alternates dashes and shuriken throws. Bara and Kuro build walls. Heavy creeps break them faster, and flying enemies pass above them.<br><br>Meteor cancels boss attacks during red warnings. Broken suits reboot after 4 seconds. Shields reduce incoming damage. Spend gold in Supplies. Choose a blessing every 3 waves. Best clear · " +
+      ? "Endless defense. Bosses arrive every fifth wave. Pick a hero and a + pad to recruit. Clear waves 2, 4, 7 and 10 to unlock upgrades. Select a hero and spend gold to level up. Each XP gives 15% off, up to 30%. Enemies evolve at waves 4, 8, 12 and 16. Bosses gain a level every five waves. Change difficulty from the top bar. Changes during battle start next wave. Level 5 unlocks mastery. Shields recharge each wave and prevent stuns within range. The strongest shield of each element contributes. Forge discoveries are saved in this browser when storage is available.<br><br>Goro shatters chilled foes for 65% bonus damage. Yuki raises slowing ice. Raijin chains lightning across four targets. Kage alternates dashes and shuriken throws. Cyan wing marks identify flyers. Melee heroes throw weapons at them, even up close. Bara and Kuro build walls. Heavy creeps break them faster, and flying enemies pass above them.<br><br>Meteor cancels boss attacks during red warnings. Broken suits reboot after 4 seconds. Shields reduce incoming damage. Spend gold in Supplies. Choose a blessing every 3 waves. Best clear · " +
           best +
           ".<br><br>1–8 recruit · F forge · M meteor · Esc cancel · Space pause<br>Drag to pan · Wheel to zoom · Q / E rotate"
       : "Sunfall Crossing &nbsp; • &nbsp; Wave " + (wave || 1),
@@ -7046,7 +7260,13 @@ function clear() {
 function choose(k) {
   if (k < 8) page(Math.floor(k / 4));
   if (k === 99 && (state === "ready" || meteor > 0)) return;
-  if (slot >= 0 && !towers[slot] && k < 99 && cash >= roster[k][3]) {
+  if (slot >= 0 && !towers[slot] && k < 99) {
+    if (cash < roster[k][3]) {
+      tip.textContent =
+        "Pad selected · Need " + (roster[k][3] - cash) + " more gold";
+      tone(156, 87, 0.2);
+      return;
+    }
     buy(slot, k);
     clear();
     return;
@@ -7074,6 +7294,7 @@ function hud() {
     e.textContent = t ? displayRank(t) : "+";
     e.style.fontSize = t ? ".92vw" : "2vw";
     e.classList.toggle("rank", !!t);
+    e.classList.toggle("focused", i === slot);
   });
   tip.replaceChildren();
   let t = towers[slot];
@@ -7134,7 +7355,7 @@ function hud() {
       delete towers[slot];
       clear();
     });
-  } else if (slot !== -1) tip.append("Pick a hero below");
+  } else if (slot !== -1) tip.append("Pad selected · Pick a hero below");
   else if (selected === 99) tip.append("Choose where the meteor lands");
   else if (selected >= 0)
     tip.append(
@@ -7335,6 +7556,15 @@ canvas.onpointerup = (e) => {
   slot = i;
   hud();
 };
+const padFocus = group(scene);
+hoop(padFocus, "!#ffe421", 0, 0, 0, 1.08, 0.085);
+hoop(padFocus, "!#fff8ad", 0, 0.025, 0, 0.92, 0.027);
+for (let j = 0; j < 4; j++) {
+  const tick = group(padFocus);
+  tick.rotation.y = (j * PI) / 2;
+  box(tick, "!#ffea35", 0, 0, 1.27, 0.3, 0.08, 0.13);
+}
+const padHover = hoop(scene, "!#fffadc", 0, 0, 0, 1.02, 0.045);
 let range = hoop(scene, "!#ffed99", 0, 0.41, 0, 1, 0.009);
 const petal = mesh(scene, gem, "!#ffb550", 0, 0, 0, 0.04);
 const leaves = Array.from({ length: 62 }, () => {
@@ -7368,6 +7598,17 @@ function draw() {
   let h = near(hover),
     idx = slot >= 0 ? slot : h,
     t = towers[idx];
+  padFocus.visible = slot >= 0;
+  if (padFocus.visible) {
+    padFocus.position.copy(pads[slot]);
+    padFocus.position.y = 0.42;
+    padFocus.scale.setScalar(1 + 0.035 * sin(anim * 5));
+  }
+  padHover.visible = h >= 0 && h !== slot && selected !== 99;
+  if (padHover.visible) {
+    padHover.position.copy(pads[h]);
+    padHover.position.y = 0.39;
+  }
   range.visible = false;
   if (selected === 99 && hover) {
     range.visible = true;
@@ -7413,7 +7654,7 @@ function draw() {
         .clone()
         .sub(at(d));
     poseFoe(m, v, sim);
-    m.el.hidden = m.hp >= m.max && m.ward <= 0;
+    m.el.hidden = !airborne(m) && m.hp >= m.max && m.ward <= 0;
     move(m.el, o.position, k === 5 ? 2.63 : 1.37 * o.scale.x);
     m.el.firstChild.style.width = (100 * m.hp) / m.max + "%";
     m.el.firstChild.style.background =

@@ -574,3 +574,32 @@ body.practice #view:after {
     transparent 39%
   );
 }
+.tag.focused {
+  background: #ffe32c;
+  color: #191907 !important;
+  text-shadow: none;
+  border: 2px solid #342811;
+  box-shadow:
+    0 0 0 1px #fff497,
+    0 0 0.84vw #ffbf00a6;
+}
+.tag.focused:not(.rank) {
+  border-radius: 50%;
+  width: 2.15vw;
+  height: 2.15vw;
+  line-height: 1.94vw;
+  text-align: center;
+}
+.hp.flying {
+  overflow: visible;
+}
+.hp.flying::before {
+  content: "";
+  position: absolute;
+  top: -0.33vw;
+  right: 115%;
+  width: 1.18vw;
+  height: 0.91vw;
+  background: #bafaff;
+  clip-path: polygon(0 0, 50% 36%, 100% 0, 86% 58%, 50% 100%, 14% 58%);
+}
