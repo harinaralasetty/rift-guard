@@ -679,23 +679,23 @@ const recipes = [
 const shields = [7, 11, 16, 19],
   guard = (k) => shields.includes(k);
 const talents = [
-  "Slams groups. Chilled enemies take 65% extra damage.",
+  "Sends a ground shockwave from his pad. Chilled enemies take 65% extra damage.",
   "Ice spikes slow groups for 2.25 seconds.",
   "Lightning jumps between four foes.",
-  "Dashes through a line, ignoring armor.",
-  "Ignites a patch of ground. Flames burn for three seconds.",
+  "Alternates blade dashes with shuriken volleys. Both pierce armor.",
+  "Palm jets ignite the ground. Flames burn for three seconds.",
   "A tidal wave pushes enemies back and drenches them. Thunder hits wet foes harder.",
   "Roots stop enemies in place. Kings break free sooner.",
   "Shield bash. Blocks 2 crystal damage each wave and protects nearby allies from roars.",
   "Lava erupts under enemies and burns through armor.",
   "Calls down lightning across a drenched area.",
   "Freezes enemies solid, then leaves them chilled.",
-  "Briar shield roots a crowd and blocks 3 crystal damage each wave.",
+  "Grows a breakable thorn wall ahead of enemies. Blocks 3 crystal damage per wave.",
   "Dark lightning executes foes below 25% health, except kings.",
   "Scalding mist drenches enemies and strips armor for 4 seconds.",
   "Polar lightning chills a crowd and amplifies the next thunder strike.",
   "Liquid steel slices through armor and knocks enemies back.",
-  "Volcanic shield burns nearby foes and blocks 4 crystal damage each wave.",
+  "Raises a breakable obsidian wall and burns foes. Blocks 4 crystal damage per wave.",
   "Storm vines bind, drench and electrocute a wide area.",
   "Flames spread from each burning target to its neighbors.",
   "Crystal shield freezes and shocks foes. Blocks 5 crystal damage each wave.",
@@ -782,7 +782,7 @@ const traits = [
     "A reverse slash cuts the first target again.",
     "A shadow twin strikes a second enemy at once.",
     "Both blades mark enemies to expose armor.",
-    "Three ninjas dash to three different enemies at once.",
+    "Three ninjas dash to separate targets. One attack in three throws shuriken instead.",
   ],
   [
     "Burns last an extra second.",
@@ -828,9 +828,9 @@ const traits = [
   ],
   [
     "Thorns add a piercing second hit.",
-    "Sap poisons bound enemies.",
+    "Sap poisons enemies struck by thorns.",
     "Spreading brambles reach more enemies.",
-    "A thorn barricade doubles the bind duration.",
+    "Five hits break the barricade. Heavy enemies hit harder.",
   ],
   [
     "Execute below 30% health.",
@@ -860,7 +860,7 @@ const traits = [
     "Flames linger an extra second.",
     "Obsidian fragments expose armor.",
     "Ash slows the pack.",
-    "Two volcanic walls erupt on the flanks.",
+    "Fire erupts under two extra enemies. The wall takes five regular hits.",
   ],
   [
     "Wet roots hold longer.",
@@ -1533,6 +1533,214 @@ function targetsFor(t, i) {
     .sort((a, b) => a.o.position.distanceTo(t.p) - b.o.position.distanceTo(t.p))
     .slice(0, t.lv === 5 ? 3 : t.lv >= 3 ? 2 : 1);
 }
+function palm(t, j) {
+  const elbow = t.o.children[0].children[j].children[1];
+  return elbow.localToWorld(V(0, -0.54, 0.08));
+}
+function ignite(t) {
+  for (let j = 0; j < 2; j++) {
+    const start = palm(t, j),
+      current = start.clone(),
+      end = lift(t.p, 0.52),
+      dir = end.clone().sub(start).normalize();
+    for (let layer = 0; layer < 2; layer++) {
+      const jet = particles(
+        start,
+        36,
+        0.43,
+        gem,
+        layer ? 0xffed86 : 0xff5314,
+        (o, n, x) => {
+          const f = clamp(x * 2.38 - (n % 12) * 0.128);
+          const spread = (layer ? 0.066 : 0.14) * (0.35 + f * 1.7);
+          if (!n) current.copy(palm(t, j));
+          o.position.copy(current).lerp(end, f).sub(start);
+          o.position.x += sin(n * 2.4 + x * 13) * spread;
+          o.position.y += sin(f * PI) * 0.31 + cos(n * 2.4 + x * 11) * spread;
+          o.position.z += sin(n * 4.7) * spread;
+          o.quaternion.setFromUnitVectors(V(0, 1, 0), dir);
+          o.scale.set(spread, 0.51, spread).multiplyScalar(sin(f * PI) ** 0.48);
+        },
+      );
+      jet.material.transparent = true;
+      jet.material.depthWrite = false;
+      jet.material.opacity = layer ? 0.59 : 0.38;
+      jet.material.blending = T.AdditiveBlending;
+    }
+    flash(start, 0xff7624, 4, 0.29);
+  }
+}
+function groundStrike(t, i) {
+  const from = t.origin || pads[i],
+    delta = t.p.clone().sub(from),
+    dir = delta.clone().normalize();
+  const start = from.clone().addScaledVector(dir, 0.82);
+  burst(start, t.k === 8 ? "!#ff9624" : 0xb28152, 12, 0.63);
+  particles(
+    start,
+    36,
+    0.36,
+    gem,
+    t.k === 8 ? 0xfa631f : 0x8d6448,
+    (o, n, x) => {
+      const f = n / 36,
+        u = clamp((x - f * 0.49) * 2);
+      o.position.copy(delta).addScaledVector(dir, -0.82).multiplyScalar(f);
+      o.position.x += dir.z * sin(n * 2.4) * 0.29;
+      o.position.z -= dir.x * sin(n * 2.4) * 0.29;
+      o.position.y += 0.55 * sin(u * PI);
+      o.rotation.z = n + x * 6;
+      o.scale.set(0.105, 0.28, 0.105).multiplyScalar(sin(u * PI));
+    },
+    true,
+  );
+}
+function prepareAttack(t, i) {
+  t.combo = (t.combo || 0) + 1;
+  if (t.k !== 3) return;
+  t.throwing = t.combo % 3 === 2;
+  if (!t.throwing) return shadowDash(t, i);
+  t.victims = targetsFor(t, i);
+  for (const [j, m] of t.victims.entries()) {
+    const from = palm(t, 0);
+    const g = cast(from, 0.27, (g, x) => {
+      const p = lift(m.o.position, 0.72);
+      g.position.copy(palm(t, 0)).lerp(p, clamp((x - 0.32) / 0.68));
+      g.position.y += 0.24 * sin(x * PI);
+      g.rotation.y = x * tau * 3;
+      g.rotation.x = 0.36 + j * 0.36;
+    });
+    for (let n = 0; n < 4; n++) {
+      const blade = group(g);
+      blade.rotation.y = (n * PI) / 2;
+      bar(blade, chrome, [0, 0, 0], [0.13, 0, 0.49], 0.13, 0, 4);
+      bar(blade, "!#bf9aff", [0.085, 0, 0.04], [0.13, 0, 0.49], 0.043, 0, 4);
+    }
+    mesh(g, cyl(8), carbon, 0, 0, 0, 0.12, 0.09, 0.12);
+    tone(1300, 320, 0.21, "triangle", 0.048);
+  }
+}
+
+// Distance along the lane is authoritative, including on corners.
+// The practice bay uses the same hit and break logic on a short straight lane.
+function raiseWall(t, front, saved) {
+  if ((t.wall && !saved) || (!front && !saved)) return;
+  const d = saved?.d ?? (stage ? 0 : front.d + (front.k === 5 ? 1.84 : 1.39));
+  if (!saved && !stage) {
+    if (
+      d >= length - 0.45 ||
+      towers.some((u) => u.wall && Math.abs(u.wall.d - d) < 2.1)
+    )
+      return;
+    if (
+      mobs.some(
+        (m) =>
+          m !== front &&
+          m.hp > 0 &&
+          Math.abs(m.d - d) < (m.k === 5 ? 1.58 : 1.04),
+      )
+    )
+      return;
+  }
+  const max = 3 + Math.floor(t.lv / 2);
+  const w = (t.wall = saved || { d, hp: max, max, age: 0, shake: 0 });
+  const p = stage ? V(0, 0.17, 0) : at(d);
+  const tangent = stage
+    ? V(-1, 0, 0)
+    : at(d + 0.25)
+        .clone()
+        .sub(at(d - 0.25));
+  const lava = t.k === 16,
+    offset = w.age;
+  const root = cast(p, 6 - offset, (g, x) => {
+    if (t.wall !== w || !t.o.parent) {
+      g.visible = false;
+      return;
+    }
+    const age = offset + x * (6 - offset);
+    w.shake = Math.max(0, w.shake - (age - w.age));
+    w.age = age;
+    g.scale.y = Math.max(0.001, clamp(age * 6) * clamp((6 - age) * 4));
+    g.rotation.x = w.shake * 1.2;
+    for (let [j, part] of g.children.entries()) {
+      const broken = Math.abs(j - 3) > Math.ceil((3 * w.hp) / w.max);
+      part.scale.y = broken ? 0.22 : 1;
+      part.rotation.z = broken ? (j - 3) * 0.24 : 0;
+    }
+    if (w.hp <= 0 || x >= 1) {
+      delete t.wall;
+      g.visible = false;
+      burst(lift(p, 0.64), lava ? 0xff7834 : 0x93b84c, 18, 1.24);
+      rumble(610, 0.28, 0.17);
+    }
+  });
+  root.rotation.y = Math.atan2(tangent.x, tangent.z);
+  for (let j = -3; j <= 3; j++) {
+    const post = group(root, j * 0.34, 0, 0),
+      h = 1.54 - 0.083 * Math.abs(j) + 0.12 * sin(5 * j);
+    bar(post, lava ? 0x332e39 : 0x633e22, [0, 0, 0], [0, h, 0], 0.2, 0.81, 6);
+    bar(
+      post,
+      lava ? 0xa04026 : 0x8e6737,
+      [0, h, 0],
+      [0.054, h + 0.31, -0.085],
+      0.16,
+      0,
+      6,
+    );
+    for (let side of [-1, 1]) {
+      panel(
+        post,
+        lava ? 0x562f36 : 0x345c32,
+        0,
+        0.75,
+        side * 0.146,
+        0.311,
+        0.94,
+        0.13,
+      );
+      bar(
+        post,
+        lava ? "!#ff6529" : 0x91be46,
+        [-0.17, 0.45, side * 0.22],
+        [0.17, 1.1, side * 0.22],
+        0.045,
+      );
+      bar(
+        post,
+        lava ? 0xda5134 : 0xc9bf78,
+        [0, 0.83, side * 0.17],
+        [0, 1.06, side * 0.46],
+        0.084,
+        0,
+        4,
+      );
+    }
+  }
+  if (!saved) rumble(341, 0.27, 0.16);
+}
+function intercept(m, before, dt, team) {
+  m.ram = Math.max(0, (m.ram || 0) - dt);
+  if (!stage && (m.id === 1 || m.id === 6)) return false;
+  let wall;
+  for (const t of team) {
+    const w = t?.wall;
+    if (w && w.hp > 0 && before < w.d && (!wall || w.d < wall.d)) wall = w;
+  }
+  const reach = m.k === 5 ? 1.45 : 0.98;
+  if (!wall || m.d < wall.d - reach) return false;
+  m.d = Math.min(m.d, wall.d - reach);
+  if (!stage) m.o.position.copy(at(m.d));
+  if (m.ram <= 0 && m.root <= 0) {
+    m.ram = 0.56;
+    wall.shake = 0.14;
+    wall.hp -= m.k === 5 ? 3 : m.k === 2 ? 2 : 1;
+    burst(lift(stage ? V() : at(wall.d), 0.84), "!#ffd583", 6, 0.53);
+    tone(155, 56, 0.1, "triangle", 0.11);
+  }
+  return true;
+}
+
 function shadowDash(t, i) {
   t.victims = targetsFor(t, i);
   let origin = t.origin || pads[i];
@@ -1587,12 +1795,13 @@ function elementalHit(t, i, power, near) {
       (lv >= 3 ? 0.26 : 0) +
       (lv >= 4 ? 0.17 : 0) +
       (lv === 5 ? 0.37 : 0);
-  let roots = [6, 11, 17].includes(k),
+  let roots = [6, 17].includes(k),
     fire = [4, 8, 16, 18].includes(k),
     frost = [10, 14, 19].includes(k),
     storm = [9, 12, 14, 17, 19].includes(k);
   let victims = near(r);
-  if (guard(k)) barrier(p, k, r, from);
+  if (k === 11 || k === 16) raiseWall(t, victims[0]);
+  else if (guard(k)) barrier(from.clone().lerp(p, 0.23), k, 1, from);
   if (k === 8) fracture(p, r, k);
   if (k === 5) water(p, k, r, lv, from);
   if (k === 15) fanBlades(p, r, lv);
@@ -1659,7 +1868,7 @@ function elementalHit(t, i, power, near) {
   if (lv === 5 && [4, 7, 8, 16, 18].includes(k)) {
     for (let m of extras(victims, from, radius(t) + 1.5, 2)) {
       if (fire) fireball(m.o.position, 0.86, lv);
-      else barrier(m.o.position, k, 0.71, from);
+      else burst(m.o.position, "!#acefff");
       damage(m, power * 0.6, k);
       if (fire) {
         m.burn = 3;
@@ -1989,6 +2198,8 @@ function attack(t, i) {
     power = roster[k][6] * [1, 1.29, 1.66, 2.07, 2.63][lv - 1],
     near = (r) =>
       mobs.filter((m) => m.hp > 0 && m.o.position.distanceTo(p) <= r);
+  if (k === 4 || k === 18) ignite(t);
+  if (k === 0 || k === 8) groundStrike(t, i);
   if (k >= 20) return extraAttack(t, i, power, near);
   if (k >= 4) return elementalHit(t, i, power, near);
   if (k === 0) {
@@ -2533,315 +2744,164 @@ function weld(g) {
   });
   return g;
 }
-// Back-mounted geometry is shared by the battlefield, the armory and the Forge.
+// Compact equipment mounted on hardpoints, shared by all three views.
 function signature(k, rig, head, chest, glow, col) {
-  const bright = "!#e3ffff";
-  function arc(parent, c, x, y, z, r, w, start, angle) {
-    return mesh(
-      parent,
-      new T.TorusGeometry(r, w, 6, 36, angle),
-      c,
-      x,
-      y,
-      z,
-      1,
-    ).rotateZ(start);
-  }
-  function spike(a, b, c, r = 0.11) {
-    bar(rig, c, a, b, r, 0, 5);
-  }
-  if (k === 8) {
-    for (let s of [-1, 1])
-      for (let j = 0; j < 3; j++) {
-        let x = s * (0.37 + j * 0.17),
-          h = 1.06 - 0.16 * j;
-        bar(rig, 0x49312a, [x, 0.01, 0], [x * 1.31, h, 0], 0.225, 0.68);
-        bar(rig, glow, [x * 1.31, h, 0], [x * 1.31, h + 0.08, 0], 0.132, 0.84);
-        spike(
-          [x * 1.31, h + 0.07, 0],
-          [x * 1.35, h + 0.29, 0],
-          0xff9e27,
-          0.084,
-        );
+  for (const s of [-1, 1]) {
+    const pod = group(rig, s * 0.36, 0.08, -0.16);
+    const stripe = (p, y, w = 0.2, c = glow) =>
+      panel(p, c, 0, y, 0.142, w, 0.038, 0.024);
+    if ([3, 12, 15, 21].includes(k)) {
+      // Angled scabbards, wrapped grips and an offset optical sight.
+      if (k !== 12 || s === 1) {
+        const sheath = group(rig, s * 0.23, 0.06, -0.24);
+        sheath.rotation.z = -s * (k === 15 ? 1.04 : k === 3 ? 0.49 : 0.76);
+        panel(sheath, carbon, 0, -0.15, 0, 0.138, 1.34, 0.131);
+        panel(sheath, chrome, 0, 0.5, 0, 0.34, 0.06, 0.15);
+        bar(sheath, seal, [0, 0.5, 0], [0, 0.97, 0], 0.068);
+        for (let j = 0; j < 5; j++)
+          panel(
+            sheath,
+            j === 4 ? glow : col,
+            0,
+            0.56 + j * 0.09,
+            0,
+            0.143,
+            0.052,
+            0.144,
+          ).rotation.z = 0.2;
       }
-  }
-  if (k === 9) {
-    for (let n = 0; n < 3; n++) {
-      let rotor = group(rig, 0, 0.59 + n * 0.17, -0.08);
-      rotor.rotation.set(1.07, 0.24 * (n - 1), n * 1.91);
-      arc(
-        rotor,
-        n === 1 ? glow : chrome,
-        0,
-        0,
-        0,
-        1.15 - n * 0.113,
-        0.058,
-        0,
-        4.85,
-      );
-      mesh(rotor, gem, bright, 1.15 - n * 0.113, 0, 0, 0.086, 0.26, 0.076);
-    }
-  }
-  if (k === 10) {
-    for (let j = -4; j <= 4; j++) {
-      let a = j * 0.36,
-        r = j % 2 === 0 ? 1.46 : 1.08;
-      let o = mesh(
-        rig,
-        gem,
-        j % 2 === 0 ? 0xa5e7fb : glow,
-        sin(a) * r * 0.67,
-        0.14 + cos(a) * r * 0.67,
-        0,
-        0.146,
-        0.57,
-        0.144,
-      );
-      o.rotation.z = -a;
-    }
-  }
-  if (k === 11 || k === 17) {
-    for (let s of [-1, 1]) {
-      let p = [s * 0.22, 0, 0];
-      for (let j = 0; j < 4; j++) {
-        const v = [s * (0.33 + j * 0.21), 0.46 + j * 0.21, 0];
-        bar(rig, k === 11 ? 0x76532a : 0x24594e, p, v, 0.092, 0.83);
-        spike(
-          v,
-          [v[0] + s * 0.03, v[1] + 0.37, 0.045],
-          k === 11 ? 0xacdb55 : 0x48e587,
-          0.096,
-        );
-        if (k === 11)
-          spike(v, [v[0] + s * 0.33, v[1] + 0.03, 0], 0xe7a95b, 0.076);
-        p = v;
+      if (k === 12 && s < 0) {
+        panel(head, carbon, -0.2, 0.01, 0.09, 0.16, 0.21, 0.21);
+        bar(head, glow, [-0.2, 0.04, 0.18], [-0.2, 0.04, 0.23], 0.056);
+        for (let j = 0; j < 3; j++)
+          panel(
+            pod,
+            plate,
+            -j * 0.055,
+            0.26 - j * 0.13,
+            0,
+            0.44,
+            0.15,
+            0.46,
+          ).rotation.z = 0.3;
       }
+      if (k === 21)
+        panel(
+          head,
+          chrome,
+          s * 0.148,
+          0.09,
+          0.168,
+          0.14,
+          0.067,
+          0.073,
+        ).rotation.z = s * 0.28;
+      continue;
     }
-  }
-  if (k === 12) {
-    mesh(rig, ball, 0x171126, 0, 0.52, -0.19, 0.917, 0.917, 0.132);
-    arc(rig, glow, 0, 0.52, -0.045, 0.91, 0.052, 0, tau);
-    arc(rig, "!#fd8eff", 0, 0.52, -0.07, 1.054, 0.018, 0, tau);
-    for (let j = 0; j < 11; j++) {
-      let a = (j * tau) / 11;
-      spike(
-        [sin(a) * 0.9, 0.52 + cos(a) * 0.9, 0],
-        [sin(a) * 1.26, 0.52 + cos(a) * 1.26, 0],
-        col,
-      );
-    }
-  }
-  if (k === 13) {
-    for (let s of [-1, 1]) {
-      bar(rig, 0xad744f, [s * 0.55, -0.55, 0], [s * 0.55, 0.61, 0], 0.235);
-      for (let y of [-0.4, 0.41])
-        bar(rig, chrome, [s * 0.55, y, 0], [s * 0.55, y + 0.091, 0], 0.25);
-      for (let n = 0; n < 2; n++) {
-        let x = s * (0.48 + 0.26 * n),
-          h = 1.21 - 0.23 * n;
-        bar(rig, 0xd9a878, [x, 0.42, 0], [x, h, 0], 0.103);
-        bar(rig, glow, [x, h, 0], [x, h + 0.074, 0], 0.124);
-      }
-    }
-  }
-  if (k === 14) {
-    // The open crescent and suspended crystals stay readable above the helmet.
-    for (let [r, w, c] of [
-      [1.06, 0.067, 0x8374ef],
-      [0.97, 0.035, "!#7fffff"],
-    ]) {
-      arc(rig, c, 0, 0.59, -0.2, r, w, PI * 0.79, PI * 1.42);
-    }
-    for (let j = -2; j <= 2; j++) {
-      let a = j * 0.49;
-      mesh(
-        rig,
-        gem,
-        j % 2 ? 0x91baff : glow,
-        1.18 * sin(a),
-        0.44 + 1.03 * cos(a),
-        -0.13,
-        0.123,
-        j === 0 ? 0.35 : 0.226,
-        0.12,
-      ).rotation.z = -a * 0.74;
-    }
-  }
-  if (k === 15) {
-    for (let s of [-1, 1]) {
-      arc(
-        rig,
-        chrome,
-        s * 0.49,
-        0.17,
-        -0.12,
-        0.57,
-        0.064,
-        s === 1 ? -1.78 : 1.025,
-        3.9,
-      );
-      spike([s * 0.85, 0.58, 0], [s * 1.33, 1.19, -0.38], 0xd0ebff, 0.123);
-      spike([s * 0.69, 0.12, 0], [s * 1.17, -0.78, 0], glow, 0.104);
-    }
-  }
-  if (k === 16) {
-    for (let s of [-1, 1])
-      for (let j = 0; j < 3; j++) {
-        const o = mesh(
-          rig,
-          gem,
-          0x342335,
-          s * (0.52 + j * 0.14),
-          0.49 - j * 0.19,
-          0,
-          0.242,
-          0.86,
-          0.246,
-        );
-        o.rotation.z = -s * (0.19 + j * 0.42);
-        spike(
-          [s * 0.43, 0.32, 0.13],
-          [s * (0.72 + j * 0.27), 1.31 - j * 0.29, 0.09],
-          glow,
-          0.048,
-        );
-      }
-  }
-  if (k === 17) {
-    for (let j = -3; j <= 3; j++) {
-      let x = j * 0.322,
-        y = 1.05 + 0.28 * cos(j * 0.65);
-      orb(
-        rig,
-        j % 2 ? 0x275348 : 0x417c6e,
-        x,
-        y,
-        -0.07,
-        0.405,
-        0.31 + 0.039 * cos(j * 5),
-        0.37,
-      );
-      if (j === 0) continue;
-      for (let n = 0; n < 2; n++) {
-        let a = [x + n * 0.129, y - 0.21, 0.01];
-        for (let l = 1; l <= 5; l++) {
-          let b = [
-            x + n * 0.129 + 0.071 * sin(l * 1.8 + j),
-            y - 0.21 - l * (0.19 + 0.036 * Math.abs(j)),
-            0.05 * l,
-          ];
-          bar(rig, l % 2 ? 0x38bc7a : 0x176557, a, b, 0.029);
-          if (l % 2 === 0)
-            mesh(
-              rig,
-              gem,
-              0x7fd54c,
-              b[0] + 0.052,
-              b[1],
-              b[2],
-              0.047,
-              0.127,
-              0.048,
-            ).rotation.z = 0.67;
-          a = b;
-        }
-        mesh(rig, gem, glow, ...a, 0.041, 0.11, 0.041);
-      }
-    }
-  }
-  if (k === 18) {
-    for (let s of [-1, 1])
-      for (let j = 0; j < 6; j++) {
-        let a = 0.51 + j * 0.36;
-        spike(
-          [s * 0.25, 0.14, 0],
-          [s * (1.36 * sin(a) + 0.135), 1.31 * cos(a) + 0.2, -0.42],
-          j % 2 ? 0xff9f20 : 0xbb2616,
-          0.173,
-        );
-        spike(
-          [s * 0.35, 0.19, 0.03],
-          [s * 1.22 * sin(a), 1.22 * cos(a) + 0.19, -0.21],
-          glow,
-          0.056,
-        );
-      }
-  }
-  if (k === 19) {
-    const verts = [
-      [0, 1.48, 0],
-      [1.14, 0.17, 0],
-      [0, -0.92, 0],
-      [-1.14, 0.17, 0],
-    ];
-    for (let j = 0; j < 4; j++) {
+    if ([4, 6, 8, 11, 13, 17, 18].includes(k)) {
+      const fuel = [4, 13, 18].includes(k),
+        h = k === 13 ? 0.91 : k === 17 ? 0.68 : 0.52;
+      pod.rotation.z = -s * (k === 18 ? 0.95 : k === 8 ? 0.58 : 0.18);
+      bar(pod, carbon, [0, -0.43, 0], [0, h, 0], 0.183, 1, 10);
       bar(
-        rig,
-        ["!#ffaaff", "!#8feaff", "!#a49aff", "!#fff3d9"][j],
-        verts[j],
-        verts[(j + 1) % 4],
-        0.072,
+        pod,
+        fuel ? col : plate,
+        [0, -0.31, 0],
+        [0, h - 0.12, 0],
+        0.197,
+        1,
+        10,
       );
-      mesh(rig, gem, chrome, ...verts[j], 0.161, 0.26, 0.12);
-    }
-  }
-  if (k === 20) {
-    for (let j = -2; j <= 2; j++) {
-      let h = 1.07 - 0.11 * Math.abs(j);
-      panel(rig, 0x827055, j * 0.325, 0.21, 0, 0.31, 1.22, 0.36);
-      panel(rig, col, j * 0.325, h - 0.16, 0, 0.25, 0.47, 0.32);
-      panel(rig, glow, j * 0.325, h - 0.35, 0.18, 0.205, 0.049, 0.036);
-    }
-    for (let i = -2; i <= 2; i++)
-      panel(
-        head,
-        0xc04521,
-        0,
-        0.32 - 0.026 * i * i,
-        i * 0.086,
-        0.079,
-        0.3,
-        0.072,
-      );
-  }
-  if (k === 21) {
-    for (let s of [-1, 1]) {
-      spike([s * 0.39, 0, 0], [s * 1.32, 1.55, -0.19], 0x96ccf7, 0.172);
-      spike([s * 0.39, 0.16, 0.04], [s * 1.16, 1.46, -0.13], glow, 0.057);
-      bar(rig, chrome, [s * 0.61, 0.52, 0], [s * 0.99, 0.19, 0], 0.041);
-    }
-    for (let j = -1; j <= 1; j++)
-      spike(
-        [j * 0.21, 0.11, 0],
-        [j * 0.38, -1.37 + 0.28 * Math.abs(j), -0.32],
-        0x463389,
-        0.233,
-      );
-  }
-  if (k === 22) {
-    for (let s of [-1, 1]) {
-      let gun = group(rig, s * 0.66, 0.48, -0.12);
-      gun.rotation.x = 0.53;
-      for (let j = 0; j < 6; j++)
+      for (let y of [-0.29, h - 0.12, h])
         bar(
-          gun,
-          j % 2 ? glow : plate,
-          [0, j * 0.15, 0],
-          [0, j * 0.15 + 0.145, 0],
-          j % 2 ? 0.139 : 0.191,
+          pod,
+          y === h ? chrome : seal,
+          [0, y - 0.04, 0],
+          [0, y + 0.04, 0],
+          0.207,
         );
-      mesh(gun, ball, bright, 0, 1, 0, 0.135);
+      bar(pod, glow, [0, h + 0.04, 0], [0, h + 0.06, 0], 0.132);
+      if (k === 8 || k === 13)
+        for (let j = 0; j < 3; j++)
+          panel(pod, glow, 0, h - 0.23 - j * 0.105, 0.188, 0.118, 0.037, 0.02);
+      if (!fuel && k !== 8) {
+        for (let j = 0; j < 3; j++)
+          mesh(
+            pod,
+            gem,
+            j === 1 ? 0x8cad3d : col,
+            s * (0.12 + j * 0.085),
+            0.3 - j * 0.12,
+            0.06,
+            0.096,
+            0.29,
+            0.089,
+          ).rotation.z = -s * (0.52 + j * 0.34);
+        if (k === 17)
+          bar(pod, chrome, [s * 0.14, 0.4, 0], [s * 0.26, 1, 0], 0.024);
+        if (k === 11)
+          for (let j = 0; j < 3; j++)
+            bar(
+              pod,
+              trim,
+              [s * 0.11, 0.29 - j * 0.13, 0.16],
+              [s * 0.41, 0.45 - j * 0.1, 0.22],
+              0.085,
+              0,
+              5,
+            );
+      }
+      continue;
     }
-  }
-  if (k === 23) {
-    for (let s of [-1, 1]) {
-      let orbit = group(rig, 0, 0.43, -0.11);
-      orbit.rotation.set(0.87, s * 0.52, s * 0.68);
-      arc(orbit, s < 0 ? "!#fc976a" : "!#88bfff", 0, 0, 0, 1.17, 0.039, 0, tau);
-      mesh(orbit, ball, s < 0 ? 0xff9d47 : 0x5ea6ff, s * 1.17, 0, 0, 0.24);
+    if (k === 9 || k === 22 || k === 23) {
+      // Twin recoil housings. Sol carries a cold and a hot barrel.
+      pod.position.set(s * 0.51, 0.44, -0.09);
+      pod.rotation.x = k === 22 ? -0.39 : -0.12;
+      const light = k === 23 ? (s === 1 ? "!#ff8738" : "!#74cfff") : glow;
+      panel(pod, carbon, 0, -0.15, -0.19, 0.287, 0.52, 0.44);
+      panel(pod, col, 0, 0.06, 0, 0.337, 0.28, 0.78);
+      for (let j = 0; j < (k === 9 ? 2 : 1); j++) {
+        let x = k === 9 ? (j - 0.5) * 0.17 : 0,
+          r = k === 9 ? 0.072 : 0.13;
+        bar(pod, plate, [x, 0.06, 0.29], [x, 0.06, 0.64], r);
+        bar(pod, light, [x, 0.06, 0.64], [x, 0.06, 0.66], r * 0.72);
+      }
+      for (let j = 0; j < 3; j++)
+        panel(pod, light, 0, 0.209, j * 0.112 - 0.17, 0.21, 0.013, 0.045);
+      continue;
     }
-    mesh(rig, gem, glow, 0, 1.37, 0, 0.165, 0.29, 0.165);
+    if (k >= 8) {
+      const count = k === 10 ? 3 : k === 16 ? 2 : 1;
+      for (let j = 0; j < count; j++) {
+        const fin = group(pod, s * (0.05 + j * 0.137), 0.16 - j * 0.14, 0);
+        fin.rotation.z =
+          -s *
+          ((k === 14 ? 1.01 : k === 20 ? 0.04 : k === 19 ? 0.69 : 0.36) +
+            j * 0.32);
+        const h = k === 20 ? 0.61 : k === 14 ? 0.83 : 0.71 - j * 0.1;
+        panel(fin, carbon, 0, 0.09, 0, 0.32, h, 0.28);
+        panel(fin, k === 19 ? chrome : col, 0, 0.19, 0, 0.287, h, 0.301);
+        for (let a = 0; a < (k === 20 ? 3 : 1); a++)
+          stripe(
+            fin,
+            0.12 + h * 0.46 - a * 0.121,
+            0.223,
+            a ? plate : glow,
+          ).position.z = 0.16;
+        if (k === 16 || k === 10)
+          bar(
+            fin,
+            k === 10 ? 0x99e3fa : plate,
+            [0, 0.38, 0],
+            [0, 0.8, 0],
+            0.145,
+            0,
+            4,
+          );
+      }
+      if (k === 20 && s === 1)
+        panel(head, trim, 0, 0.22, -0.05, 0.084, 0.1, 0.4);
+    }
   }
 }
 
@@ -3363,7 +3423,7 @@ function suit(k) {
       0.062,
     ).rotation.z = s * 0.46;
     if (s === 1) {
-      let tool = group(fore, 0, -0.49, 0.054);
+      let tool = group(k === 0 || k === 8 ? elbow : fore, 0, -0.49, 0.054);
       if (k === 0 || k === 8) {
         tool.rotation.set(1.06, 0.32, -0.61);
         bar(tool, plate, [0, -0.36, 0], [0, 1.04, 0], 0.036, 1, 14);
@@ -3379,6 +3439,7 @@ function suit(k) {
           panel(tool, c, x, 0.941, 0, r, 0.331, 0.281);
         for (let s of [-1, 1])
           panel(tool, glow, s * 0.169, 0.938, 0.144, 0.035, 0.23, 0.015);
+        weld(tool);
       } else if (guard(k) || k === 20) {
         let shield = group(tool, -0.06, 0.19, 0.21);
         shield.rotation.y = 0.32;
@@ -3413,7 +3474,7 @@ function suit(k) {
           );
         }
         hoop(shield, glow, 0, 0, 0.181, 0.305, 0.016).rotation.x = 0;
-      } else if (!blade && !wings) {
+      } else if (!blade && !wings && ![4, 6, 18].includes(k)) {
         tool.rotation.set(0.79, 0.08, -0.36);
         bar(tool, chrome, [0, -0.63, 0], [0, 1.37, 0], 0.027, 1, 12);
         for (let j = -1; j <= 1; j++)
@@ -3427,6 +3488,13 @@ function suit(k) {
             6,
           );
       }
+    }
+    if (k === 4 || k === 18 || k === 6) {
+      for (let j = 0; j < 3; j++) {
+        panel(fore, plate, s * 0.12, -0.17 - j * 0.094, 0, 0.09, 0.081, 0.28);
+        panel(fore, glow, s * 0.17, -0.17 - j * 0.094, 0, 0.02, 0.036, 0.19);
+      }
+      bar(fore, glow, [0, -0.54, 0.04], [0, -0.61, 0.04], 0.073);
     }
     if (k === 2 || k === 9 || k === 22)
       for (let j = 0; j < 3; j++)
@@ -3457,7 +3525,7 @@ function suit(k) {
         panel(fin, glow, s * 0.047, 0.37, 0.038, 0.016, 0.73 - j * 0.09, 0.01);
       }
   }
-  if (k >= 8) signature(k, rig, head, chest, glow, col);
+  signature(k, rig, head, chest, glow, col);
   weld(chest);
   weld(head);
   weld(rig);
@@ -3535,8 +3603,13 @@ function toggleRange(on) {
   bake(base);
   let o = models[shown].clone();
   s.add(o);
-  let layout =
-    shown === 20
+  let layout = [11, 16].includes(shown)
+    ? [
+        [1.64, 0.14],
+        [2.94, -0.58],
+        [3.91, 0.24],
+      ]
+    : shown === 20
       ? [
           [0, 0.55],
           [0.12, -2.22],
@@ -3607,6 +3680,8 @@ function selectLevel(lv) {
   let t = stage.t;
   t.lv = lv;
   delete t.squad;
+  delete t.wall;
+  t.combo = 0;
   t.o.visible = true;
   t.o.scale.setScalar(1);
   t.p = null;
@@ -3630,8 +3705,15 @@ function showAttack(dt) {
   cam.top = w / ratio;
   cam.bottom = -cam.top;
   cam.updateProjectionMatrix();
-  cam.position.set(-w * 0.32, 7.32, 12.5);
-  cam.lookAt(-w * 0.32, 0.98, 0);
+  const wallDemo = [11, 16].includes(shown);
+  const view = wallDemo ? 0.61 : 0;
+  const center = -w * 0.32;
+  cam.position.set(
+    center * cos(view) + 12.5 * sin(view),
+    7.32,
+    12.5 * cos(view) - center * sin(view),
+  );
+  cam.lookAt(center * cos(view), 0.98, -center * sin(view));
   let old = [effects, mobs, fxParent, shake, seed];
   effects = stage.effects;
   mobs = targets;
@@ -3639,9 +3721,17 @@ function showAttack(dt) {
   stage.age += dt * 0.64;
   try {
     let sec = stage.age;
-    if (sec > (shown === 20 ? 4.72 : 2.23)) {
+
+    if (sec > (shown === 20 ? 4.72 : wallDemo ? 3.22 : 2.23)) {
       stage.age = 0;
       stage.started = stage.fired = false;
+      if (wallDemo) {
+        delete t.wall;
+        mobs.forEach((m, j) => {
+          m.o.position.x = [1.64, 2.94, 3.91][j];
+          m.ram = 0;
+        });
+      }
       sec = 0;
       t.p = null;
     }
@@ -3662,18 +3752,28 @@ function showAttack(dt) {
           burn: 0,
           dot: 0,
         });
-      if (shown === 3) shadowDash(t, 0);
+      prepareAttack(t, 0);
     }
     t.cd = roster[t.k][5] - (sec - 0.27);
     if (sec >= 0.54 && !stage.fired) {
       stage.fired = true;
       attack(t, 0);
     }
+    if (wallDemo && stage.fired) {
+      for (const [j, m] of mobs.entries()) {
+        const before = -m.o.position.x;
+        m.d = before + dt * 0.96;
+        intercept(m, before, dt * 0.64, [t]);
+        m.o.position.x = -Math.min(m.d, 1.61 - j);
+        m.o.rotation.y = -PI / 2;
+      }
+    }
     advanceFX(dt * 0.64);
     animateSuit(t, 0);
     for (let m of mobs) {
       m.hit -= dt * 0.64;
       m.o.rotation.x = m.hit > 0 ? -0.39 : 0;
+      if (wallDemo) m.o.rotation.z = Math.max(0, (m.ram || 0) - 0.27) * 1.5;
       m.o.position.y = 0.17 + (m.hit > 0 ? 0.095 : 0);
     }
     renderer.render(s, cam);
@@ -3776,8 +3876,8 @@ function animateSuit(t, i) {
   let { k, o } = t,
     [torso, left, right] = o.children,
     [arm, other, chest, head, rig] = torso.children;
-  let elapsed = roster[k][5] - t.cd,
-    a = anim * 2.63 + i,
+  let elapsed = t.wind > 0 ? 0.27 - t.wind : roster[k][5] - t.cd,
+    a = (t.origin ? stage.age : anim) * 2.63 + i,
     attack = t.p && elapsed < 0.77 && t.stun <= 0;
   let u = attack
     ? Math.min(
@@ -3786,11 +3886,8 @@ function animateSuit(t, i) {
         Math.max(0, (0.77 - elapsed) / 0.5),
       )
     : 0;
-  let strike = u * u * (3 - 2 * u),
-    fly = [1, 2, 9, 14, 17, 23].includes(k);
-  if (k === 14) rig.rotation.z = 0.13 * sin(a * 0.61);
-  if (k === 17) rig.position.y = 0.71 + 0.064 * sin(a);
-  if (k === 23) rig.rotation.y = anim * 0.69;
+  const strike = u * u * (3 - 2 * u);
+  torso.position.y = 1.35;
   o.position.copy(home);
   o.position.y = 0.37;
   let angle = attack ? t.angle : 0.26 + 0.14 * sin(a * 0.52);
@@ -3809,82 +3906,128 @@ function animateSuit(t, i) {
   left.rotation.x = 0.08;
   right.children[1].rotation.x = 0.224;
   left.children[1].rotation.x = 0.102;
-  if (k === 3 && attack)
-    strike = clamp(Math.min(elapsed / 0.27, (0.77 - elapsed) / 0.26));
-  if (
-    attack &&
-    (k === 0 || k === 8 || k === 3 || k === 12 || k === 15 || k === 21)
-  ) {
-    let hammer = k === 0 || k === 8;
+  if (k === 0 || k === 8)
+    arm.children[1].children[1].rotation.set(1.06, 0.32, -0.61);
+  // Pose timing follows the attack clock, including slowed or paused attacks.
+  if (!attack) return;
+  const wind = clamp(elapsed / 0.17),
+    release = clamp((elapsed - 0.17) / 0.1);
+  const draw = wind * (1 - release),
+    hit = clamp((0.77 - elapsed) / 0.32) * release;
+  const elbow = arm.children[1],
+    off = other.children[1];
+  const brace = (d) => {
+    right.rotation.x -= 0.57 * d;
+    right.children[1].rotation.x += 0.92 * d;
+    left.rotation.x += 0.18 * d;
+    torso.position.y -= 0.11 * d;
+  };
+  if (k === 0 || k === 8) {
+    brace(hit);
+    torso.position.y -= 0.18 * hit;
+    elbow.children[1].rotation.set(
+      1.06 + 1.45 * hit + 0.38 * draw,
+      0.32 * (1 - hit),
+      -0.61 + 0.54 * hit,
+    );
+    arm.rotation.x -= 2.94 * draw + 0.05 * hit;
+    arm.rotation.z += 0.53 * draw - 0.21 * hit;
+    elbow.rotation.x -= 0.57 * draw;
+    other.rotation.x -= 1.3 * draw + 0.68 * hit;
+    other.rotation.z -= 0.81 * hit;
+    torso.rotation.x += 0.85 * hit - 0.36 * draw;
+    torso.rotation.y += 0.54 * draw - 0.42 * hit;
+    head.rotation.x -= 0.51 * hit;
+  } else if (k === 3 && !t.throwing) {
+    const dash = clamp(Math.min(elapsed / 0.27, (0.77 - elapsed) / 0.26));
     o.position.lerp(
       t.p,
-      Math.max(
-        0,
-        1 - (hammer ? 0.98 : 0.42) / Math.max(0.01, home.distanceTo(t.p)),
-      ) * strike,
+      Math.max(0, 1 - 0.58 / Math.max(0.01, home.distanceTo(t.p))) * dash,
     );
-    o.position.y =
-      0.37 +
-      (hammer && elapsed < 0.27
-        ? 0.59 * sin((elapsed / 0.27) * PI)
-        : 0.09 * sin(strike * PI));
-    right.rotation.x -= strike * 0.55;
-    left.rotation.x += strike * 0.29;
-    right.children[1].rotation.x += strike * 0.66;
-    torso.rotation.x += strike * (hammer ? 0.73 : 0.42);
-    if (hammer) {
-      arm.rotation.x =
-        elapsed < 0.15
-          ? (-2.43 * elapsed) / 0.15
-          : (-2.43 + 2.86 * Math.min(1, (elapsed - 0.15) / 0.12)) * u;
-      arm.rotation.z = 0.27 + 0.43 * strike;
-      other.rotation.x = -0.59 * strike;
-    } else {
-      o.rotation.y += tau * strike;
-      arm.rotation.z += strike * 1.18;
-      arm.rotation.x = -1.29 * strike;
-      other.rotation.z -= strike * 1.3;
-      torso.rotation.y = 0.65 * strike;
+    o.position.y = 0.37 + 0.21 * sin(PI * dash);
+    brace(dash);
+    torso.rotation.x += 0.61 * dash;
+    torso.rotation.y += 0.69 * draw - 0.54 * hit;
+    arm.rotation.x -= 1.18 * dash;
+    other.rotation.z -= 1.37 * dash;
+    other.rotation.x -= 0.71 * hit;
+    o.rotation.y += tau * clamp(elapsed / 0.27);
+  } else if ([3, 12, 15, 21].includes(k)) {
+    const slash = k === 21 || k === 15;
+    brace(0.6 * strike);
+    torso.rotation.y += 1.01 * draw - 0.82 * hit;
+    arm.rotation.x -= 1.61 * wind * clamp((0.77 - elapsed) / 0.27);
+    arm.rotation.z += 1.19 * draw - 0.55 * hit;
+    elbow.rotation.x -= 1.42 * draw;
+    other.rotation.z -= slash ? 1.2 * draw - 0.6 * hit : 0.94 * hit;
+    other.rotation.x -= slash ? 1.54 * strike : 0.67 * draw;
+    if (k === 15) o.rotation.y += tau * clamp(elapsed / 0.4);
+  } else if (k === 4 || k === 18) {
+    brace(0.79 * hit);
+    torso.rotation.x += 0.2 * hit - 0.19 * draw;
+    torso.rotation.y += (k === 18 ? 0.58 : 0.21) * (draw - hit);
+    arm.rotation.x -= 1.05 * hit;
+    other.rotation.x -= 1.05 * hit;
+    elbow.rotation.x -= 1.61 * draw;
+    off.rotation.x -= 1.61 * draw;
+    arm.rotation.z += 0.7 * draw - 0.19 * hit;
+    other.rotation.z -= 0.7 * draw - 0.19 * hit;
+    if (k === 18) {
+      arm.rotation.z += 0.93 * strike;
+      other.rotation.z -= 0.93 * strike;
     }
+  } else if ([6, 11, 17].includes(k)) {
+    const pull =
+      clamp((elapsed - 0.14) / 0.22) * clamp((0.77 - elapsed) / 0.31);
+    brace(draw + 0.32 * hit);
+    torso.rotation.x += 0.72 * draw - 0.21 * pull;
+    head.rotation.x -= 0.63 * pull;
+    arm.rotation.x -= 2.52 * pull;
+    other.rotation.x -= 2.52 * pull;
+    arm.rotation.z += 0.42 * pull;
+    other.rotation.z -= 0.42 * pull;
+    elbow.rotation.x -= 0.49 * pull;
+    off.rotation.x -= 0.49 * pull;
+  } else if (k === 2 || k === 9 || k === 14) {
+    torso.rotation.x -= 0.33 * strike;
+    arm.rotation.x -= 2.49 * strike;
+    other.rotation.x -= k === 9 ? 2.54 * strike : 1.18 * hit;
+    other.rotation.z -= k === 14 ? 1.26 * strike : 0.53 * draw;
+    head.rotation.x -= 0.71 * strike;
+    if (k === 14) arm.rotation.z += 1.07 * strike;
+  } else if (k === 1 || k === 10) {
+    brace(0.61 * hit);
+    torso.rotation.x += 0.38 * hit;
+    arm.rotation.z += 1.25 * draw;
+    other.rotation.z -= 1.25 * draw;
+    arm.rotation.x -= 1.24 * hit;
+    other.rotation.x -= k === 10 ? 1.24 * hit : 2.06 * draw;
+    elbow.rotation.x -= 1.16 * draw;
+  } else if (k === 5 || k === 13 || k === 23) {
+    const sweep = sin((elapsed * PI) / 0.77);
+    torso.rotation.y += 1.25 * (draw - hit);
+    arm.rotation.z += 1.31 * sweep;
+    other.rotation.z -= 1.31 * sweep;
+    arm.rotation.x -= 1.72 * draw;
+    other.rotation.x -= 1.47 * hit;
+    if (k === 23) o.rotation.y += tau * clamp(elapsed / 0.59);
+  } else if (k === 22) {
+    brace(strike);
+    torso.rotation.x += 0.43 * draw - 0.11 * hit;
+    elbow.rotation.x -= 1.41 * strike;
+    off.rotation.x -= 1.41 * strike;
+    head.rotation.x -= 0.29 * draw;
   } else {
-    arm.rotation.x -= strike * 1.25;
-    other.rotation.z -= strike * 0.63;
-    torso.rotation.y = -strike * 0.22;
-    if (guard(k)) arm.children[1].rotation.x -= strike * 0.5;
-    if (k === 6 || k === 11 || k === 17) {
-      torso.rotation.x += 0.56 * strike;
-      right.rotation.x -= 0.57 * strike;
-      right.children[1].rotation.x += 0.86 * strike;
-      arm.rotation.x += 1.31 * strike;
-      other.rotation.x -= 0.79 * strike;
-    } else if (k === 2 || k === 9) {
-      arm.rotation.x -= 1.27 * strike;
-      other.rotation.z -= 0.91 * strike;
-      head.rotation.x -= 0.57 * strike;
-      torso.rotation.x -= 0.31 * strike;
-    } else if (k === 4 || k === 18) {
-      arm.rotation.z += 1.23 * strike;
-      torso.rotation.y += 0.95 * strike;
-      other.rotation.x -= strike;
-    } else if (k === 1 || k === 10 || k === 14) {
-      other.rotation.x -= 1.16 * strike;
-      arm.rotation.z += 0.82 * strike;
-      rig.rotation.x -= 0.55 * strike;
-    } else if (k === 5 || k === 13) {
-      torso.rotation.y += 1.19 * strike;
-      arm.rotation.z += 1.18 * strike;
-    } else if (guard(k)) {
-      torso.rotation.x += 0.58 * strike;
-      left.rotation.x -= 0.28 * strike;
-      right.children[1].rotation.x += 0.47 * strike;
-    }
-    if (fly) {
-      o.position.y += 0.22 + 0.095 * sin(a) + 0.36 * strike;
-      right.rotation.x -= 0.42;
-      right.children[1].rotation.x += 0.8;
-      left.children[1].rotation.x += 0.29;
-      rig.rotation.x = -0.2 * sin(a);
-      other.rotation.x -= strike * 0.68;
+    brace(strike);
+    torso.rotation.x += 0.42 * hit;
+    torso.rotation.y += 0.79 * draw - 0.57 * hit;
+    arm.rotation.x -= 0.84 * hit;
+    elbow.rotation.x -= 1.6 * draw;
+    other.rotation.z -= 1.08 * hit;
+    if (k === 19) other.rotation.x -= 2.62 * hit;
+    if (k === 20) {
+      arm.rotation.z += 1.25 * hit;
+      torso.rotation.x -= 0.56 * hit;
     }
   }
 }
@@ -4548,6 +4691,11 @@ function poseFoe(m, v, clock) {
     r.rotation.z = -0.21;
     o.position.y += charge * 0.36;
   }
+  if (m.ram > 0) {
+    const lunge = clamp((m.ram - 0.23) / 0.33);
+    body.rotation.x += 0.52 * lunge;
+    l.rotation.x = r.rotation.x = -1.26 * lunge;
+  } else if (id !== 2 && id !== 5) l.rotation.x = r.rotation.x = 0;
   if (id === 3) body.scale.setScalar(1 + 0.34 * charge);
   if (id === 4) o.rotation.y += charge * tau;
   if (id === 6) {
@@ -5088,12 +5236,14 @@ function tick(dt) {
     }
     m.slow -= dt;
     m.hit -= dt;
+    const before = m.d;
     m.d +=
       dt *
       (m.root > 0 || (m.windup > 0 && m.k === 5) ? 0 : m.v) *
       (m.slow > 0 ? (m.k === 5 ? 0.73 : 0.44) : 1);
     m.o.position.copy(at(m.d));
-    if (m.d < length) enemyAI(m, dt);
+    const blocked = intercept(m, before, dt, towers);
+    if (m.d < length && (!blocked || m.windup > 0)) enemyAI(m, dt);
     if (m.d >= length) {
       let loss =
           m.k === 5
@@ -5135,7 +5285,7 @@ function tick(dt) {
     t.p = at(m.d + m.v * (m.slow > 0 ? 0.12 : 0.27));
     let dir = t.p.clone().sub(pads[i]);
     t.angle = Math.atan2(dir.x, dir.z);
-    if (k === 3) shadowDash(t, i);
+    prepareAttack(t, i);
   });
   advanceFX(dt);
   let dead = mobs.filter((m) => m.hp <= 0);
@@ -5238,7 +5388,7 @@ function pause(help = false) {
   dialog(
     help ? "FIELD GUIDE" : "PAUSED",
     help
-      ? "Endless defense. Bosses arrive every fifth wave. Pick a hero and a + pad to recruit. Each wave gives 1 XP. Select a hero to train early, mix elements or sell. Level 5 unlocks mastery. Shields recharge each wave and prevent stuns within range. The strongest shield of each element contributes. Forge discoveries are saved in this browser when storage is available.<br><br>Goro shatters chilled foes for 65% bonus damage. Yuki raises slowing ice. Raijin chains lightning across four targets. Kage dashes through enemies and ignores armor.<br><br>Meteor cancels boss attacks during red warnings. Broken suits reboot after 4 seconds. Shields reduce incoming damage. Spend gold in Supplies. Choose a blessing every 3 waves. Best clear · " +
+      ? "Endless defense. Bosses arrive every fifth wave. Pick a hero and a + pad to recruit. Each wave gives 1 XP. Select a hero to train early, mix elements or sell. Level 5 unlocks mastery. Shields recharge each wave and prevent stuns within range. The strongest shield of each element contributes. Forge discoveries are saved in this browser when storage is available.<br><br>Goro shatters chilled foes for 65% bonus damage. Yuki raises slowing ice. Raijin chains lightning across four targets. Kage alternates dashes and shuriken throws. Bara and Kuro build walls. Heavy creeps break them faster, and flying enemies pass above them.<br><br>Meteor cancels boss attacks during red warnings. Broken suits reboot after 4 seconds. Shields reduce incoming damage. Spend gold in Supplies. Choose a blessing every 3 waves. Best clear · " +
           best +
           ".<br><br>1–8 recruit · F forge · M meteor · Esc cancel · Space pause<br>Drag to pan · Wheel to zoom · Q / E rotate"
       : "Sunfall Crossing &nbsp; • &nbsp; Wave " + (wave || 1),
@@ -5774,6 +5924,7 @@ function restoreRun() {
       towers[i].o.scale.setScalar(1 + 0.05 * (t.lv - 1));
     });
     towers.forEach((t, i) => {
+      if (t?.wall) raiseWall(t, null, t.wall);
       if (t?.k === 20 && t.squad) deployLegion(t, i, t.squad.power, t.squad);
     });
     for (const saved of data.mobs) {

@@ -33,6 +33,20 @@ In the armor viewer, use **Try attacks** and **1–5** to compare skills at each
 
 ![Nyx using Sky Harpoon against three heroes](docs/nyx.png)
 
+## Combat
+
+Goro stays on his pad and sends a shockwave toward the pack. Enji pours fire from both gauntlets, and Mori pulls vines out of the ground. Kage dives into melee, switching to spinning shuriken for one attack in three. In **Try attacks**, watch his second attack to see the switch.
+
+![Enji firing both gauntlets in the attack preview](docs/flames.png)
+
+### Hold the road
+
+Bara and Kuro build barricades across an open stretch ahead of the first enemy they hit. Ground creeps stop to batter the wall. A regular hit costs one point of durability, an armored hit costs two and a ground boss hit costs three. Flying enemies pass overhead. Barricades endure three hits from regular creeps at level 1, four at level 2 and five at level 4. They expire after six seconds.
+
+Place Enji or Goro near the barricade to catch the pack as it bunches up.
+
+![An armored creep breaking through Bara’s thorn barricade](docs/briar.png)
+
 ## Fusion guide
 
 Select a deployed hero and click **Fuse**. The battle pauses while you compare partners. Open **Stats & level powers** for the full progression. **Evolve** costs the price difference and keeps the hero's pad, level and XP. The partner is an element, so you never need to sacrifice another hero. If a partner needs its own recipe, use **Mix … Free** first.
@@ -44,12 +58,12 @@ Select a deployed hero and click **Fuse**. The battle pauses while you compare p
 | Earth + Fire | Kazan · Magma | Erupts under enemies and burns through armor |
 | Thunder + Water | Arashi · Tempest | Drenches enemies and strikes them with lightning |
 | Ice + Water | Fuyu · Blizzard | Freezes groups and leaves them chilled |
-| Grove + Steel | Bara · Thorns | Roots enemies and shields the crystal |
+| Grove + Steel | Bara · Thorns | Raises a thorn barricade and shields the crystal |
 | Thunder + Shadow | Yoru · Eclipse | Executes weakened non-boss enemies |
 | Fire + Water | Kiri · Steam | Drenches enemies and strips armor |
 | Ice + Thunder | Hikari · Aurora | Chills enemies and amplifies thunder damage |
 | Water + Steel | Gin · Quicksilver | Cuts through armor and knocks enemies back |
-| Magma + Shadow | Kuro · Obsidian | Burns enemies and shields the crystal |
+| Magma + Shadow | Kuro · Obsidian | Burns enemies and builds an obsidian barricade |
 | Tempest + Grove | Ame · Monsoon | Binds, drenches and shocks enemies |
 | Grove + Fire | Akane · Wildfire | Spreads fire to neighboring enemies |
 | Aurora + Steel | Rei · Prism | Freezes, shocks and shields the crystal |
