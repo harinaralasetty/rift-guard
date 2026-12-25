@@ -1,16 +1,24 @@
 # Rift Guard
 
+**[Play Rift Guard in your browser](https://harinaralasetty.github.io/rift-guard/)** · Press **Enter** to start or resume. No account required.
+
 Rift Guard is a 3D tower defense game that runs offline in a browser. Defend Sunfall Crossing with a team of elemental heroes. Every fifth wave brings a boss that can knock your heroes out of the fight.
 
 ![Enji and Goro defending the portal road during the first wave at Sunfall Crossing](docs/gameplay.png)
 
-## Play
+## Saving your progress
+
+The game automatically saves your active defense every three seconds of game time and when you leave the page. Return to [the game](https://harinaralasetty.github.io/rift-guard/) in the same browser profile on the same device to resume. Forge discoveries and your best completed wave carry over after defeat. Effects and projectiles in flight may disappear on reload.
+
+Saves stay in your browser. Clearing site data removes them, and private browsing may discard them when you close the window. The downloaded game and the online game have separate saves.
+
+## Play offline
 
 1. [Download the game](https://github.com/harinaralasetty/rift-guard/raw/refs/heads/main/index.html) and save it as `index.html`.
 2. Open the downloaded file in a modern browser with WebGL 2 enabled.
 3. Press **Enter** to start. To plan your defense first, choose **View map**.
 
-The single HTML file includes the game, 3D models, sounds and fonts. It needs no server or account. The game saves your run, Forge discoveries and best completed wave in browser storage when available. Reopen the same file or URL in the same browser to resume. Effects and projectiles in flight are temporary and may disappear on reload.
+The single HTML file includes the game, 3D models, sounds and fonts. Reopen the same file in the same browser to resume when local storage is available.
 
 ## Difficulty and speed
 
