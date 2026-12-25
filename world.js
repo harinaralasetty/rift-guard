@@ -3199,14 +3199,63 @@ function rank(t) {
   t.o.scale.setScalar(1 + 0.05 * (t.lv - 1));
   tone(440, 1020, 0.24);
 }
-function required(t) {
-  return [0, 2, 2, 2, 2][t.lv];
+// A wave keeps one ruleset, even if the player selects the next one mid-fight.
+const modes = [
+  { name: "Normal", health: 1, pace: 1, damage: 1, cooldown: 1 },
+  { name: "Hard", health: 1.31, pace: 1.09, damage: 1.24, cooldown: 0.88 },
+  { name: "Nightmare", health: 1.68, pace: 1.18, damage: 1.54, cooldown: 0.73 },
+];
+let difficulty = 0,
+  nextDifficulty = 0;
+function showMode() {
+  const mode = modes[nextDifficulty];
+  const pending = difficulty !== nextDifficulty;
+  $("#mode").textContent = (pending ? "Next · " : "") + mode.name;
+  $("#mode").title =
+    "Difficulty · " +
+    modes[difficulty].name +
+    " now. Click to change " +
+    (state === "fight" ? "the next wave" : "difficulty") +
+    ".";
+  $("#setMode").textContent = "Difficulty · " + mode.name + " ›";
+  $("#setMode").hidden = state !== "ready";
+  $("#setMode").title = "Click to cycle Normal, Hard and Nightmare";
+  $("#mode").dataset.index = $("#setMode").dataset.index = nextDifficulty;
+}
+function changeMode() {
+  nextDifficulty = (nextDifficulty + 1) % modes.length;
+  if (state !== "fight") difficulty = nextDifficulty;
+  showMode();
+  saveRun();
+}
+// Gates count completed waves in this defense, not the all-time record.
+const gates = [0, 2, 4, 7, 10];
+function canTrain(t) {
+  return t.lv < 5 && wave - (state === "fight" ? 1 : 0) >= gates[t.lv];
+}
+function trainingCost(t) {
+  const discount = Math.min(2, t.xp) * 0.15;
+  return Math.round(roster[t.k][3] * (0.41 + t.lv * 0.34) * (1 - discount));
+}
+function trainHero(i) {
+  const t = towers[i];
+  if (!t || !canTrain(t)) return;
+  const cost = trainingCost(t);
+  if (cash < cost) return;
+  cash -= cost;
+  t.paid += cost;
+  rank(t);
+  burst(pads[i], light);
+  hud();
+  saveRun();
 }
 function displayRank(t) {
-  return t.lv === 5 ? "★ MAX" : "Lv " + t.lv;
+  return t.lv === 5
+    ? "★ MAX"
+    : "Lv " + t.lv + (canTrain(t) && cash >= trainingCost(t) ? " ↑" : "");
 }
 function waveXP() {
-  for (let t of towers) if (t && t.lv < 5 && ++t.xp >= required(t)) rank(t);
+  for (const t of towers) if (t && t.lv < 5) t.xp = Math.min(2, t.xp + 1);
 }
 
 let shelf = 0,
@@ -3272,7 +3321,7 @@ function fusionChoices(i) {
     btn(h, "×", close, "close").setAttribute("aria-label", "Close");
     if (!choices.length) {
       list.innerHTML = `<div class="finalForm"><img src="${photos[first]}" alt=""><div><b>${roster[first][0]} · Final form</b><p>${talents[first]}</p>
-      <p>No further fusion is available. ${lv === 5 ? "This hero is also at maximum level." : "Use Train or earn wave XP to unlock " + paths[first][lv] + ". " + traits[first][lv - 1]}</p></div></div>`;
+      <p>No further fusion is available. ${lv === 5 ? "This hero is also at maximum level." : "Clear wave " + gates[lv] + " and spend gold to unlock " + paths[first][lv] + ". " + traits[first][lv - 1]}</p></div></div>`;
       btn(list, "Back to hero", close, "gold");
       return;
     }
@@ -4441,6 +4490,7 @@ resize();
 function toggleRange(on) {
   if (foeView) {
     foeView = false;
+    $("#drill small").textContent = "ATTACK LEVEL";
     document.body.classList.remove("foes");
     $("#foes").textContent = "Enemies";
     $("#profile").innerHTML = savedInfo;
@@ -5174,6 +5224,325 @@ let autoBless = 0,
 try {
   best = Number(localStorage.getItem("sunfall.best")) || 0;
 } catch {}
+const creepWaves = [1, 4, 8, 12, 16],
+  bossWaves = [5, 10, 15, 20, 25];
+function enemyLevel(id, n) {
+  return Math.max(
+    1,
+    (id >= 5 ? bossWaves : creepWaves).filter((w) => n >= w).length,
+  );
+}
+function enemyReach(id) {
+  return id >= 5 ? 6.15 : id === 1 ? 4.25 : 4.69;
+}
+// The first three names are range choices. Each later tier adds a tactic.
+const enemySkills = [
+  [
+    ["Acid bite", "Corrosive spit", "Mortar glob"],
+    [
+      "Acid slows a suit’s attacks.",
+      "Caustic spray splashes the target.",
+      "A second hero can be hit.",
+      "Acid briefly stuns the target.",
+      "A delayed eruption burns the pad.",
+    ],
+  ],
+  [
+    ["Wing shear", "Dive strike", "Razor feather"],
+    [
+      "Interrupts the hero’s attack.",
+      "A reverse cut follows the strike.",
+      "A second wing blade strikes nearby.",
+      "The dive jams weapons.",
+      "A vortex hits the formation.",
+    ],
+  ],
+  [
+    ["Shell bash", "Iron shelter", "Siege plate"],
+    [
+      "Shields allies. Bash and thrown plates also hit heroes.",
+      "Armor plates last longer.",
+      "A shockwave hits a hero.",
+      "A larger shield covers more creeps.",
+      "A second impact stuns the front line.",
+    ],
+  ],
+  [
+    ["Spore cloud", "Life bloom", "Seed cannon"],
+    [
+      "Heals nearby creeps. Close and distant spores also hit heroes.",
+      "Pollen heals more health.",
+      "Barbed seeds hit a hero.",
+      "Vines jam the target’s weapon.",
+      "A second bloom shields the pack.",
+    ],
+  ],
+  [
+    ["Spark bite", "Spark theft", "Arc dart"],
+    [
+      "Overloads a suit’s weapon.",
+      "A second spark jolts the suit.",
+      "Electricity jumps to a second suit.",
+      "An overload briefly stuns.",
+      "A delayed discharge hits again.",
+    ],
+  ],
+  [
+    ["Crushing fists", "Fault breaker", "Boulder siege"],
+    [
+      "Smashes marked heroes. Strikes twice when enraged.",
+      "Seismic cracks jam weapons.",
+      "Stone spikes erupt under the marks.",
+      "Falling rubble strikes again.",
+      "A final aftershock stuns marked heroes.",
+    ],
+  ],
+  [
+    ["Wing storm", "Sky harpoon", "Storm lance"],
+    [
+      "Chains lightning through trained heroes. Enrage extends the chain.",
+      "A second bolt strikes the lead hero.",
+      "The chain reaches another hero.",
+      "An electric cage stuns targets.",
+      "A storm strikes every marked pad again.",
+    ],
+  ],
+  [
+    ["Fang strike", "Brood tide", "Web artillery"],
+    [
+      "Binds heroes and calls mites. Enrage adds an armored escort.",
+      "Venom damages the lead hero.",
+      "A third web can bind another hero.",
+      "Hatches an extra mite.",
+      "An armored guard joins the brood.",
+    ],
+  ],
+];
+let foeLevel = 1,
+  foeDistance = 1;
+function skillName(m) {
+  return enemySkills[m.id][0][m.band ?? 1];
+}
+function enemyControls() {
+  const id = foeIndex;
+  const unlock = (id >= 5 ? bossWaves : creepWaves)[foeLevel - 1];
+  $("#profile h3").textContent = enemySkills[id][0][foeDistance];
+  $("#ability").innerHTML =
+    "<b>Level " +
+    foeLevel +
+    " · Wave " +
+    unlock +
+    "+</b><p>" +
+    enemySkills[id][1][foeLevel - 1] +
+    "</p>";
+  $("#drill small").textContent = "ENEMY LEVEL";
+  document
+    .querySelectorAll("#levels button")
+    .forEach((b, i) => b.classList.toggle("chosen", i + 1 === foeLevel));
+  document.querySelectorAll("#distances button").forEach((b, i) => {
+    b.classList.toggle("chosen", i === foeDistance);
+    b.setAttribute("aria-pressed", String(i === foeDistance));
+  });
+}
+function setDrillLevel(n) {
+  if (!foeView) return selectLevel(n);
+  foeLevel = n;
+  enemyRange(foeIndex);
+}
+function decorateFoe(m) {
+  if (m.lv < 2) return;
+  const s = m.id >= 5 ? 1.15 : 0.58;
+  const crest = group(m.o.children[0], 0, m.id >= 5 ? 1.43 : 0.76, -0.16);
+  for (let j = 1; j < m.lv; j++) {
+    const side = j % 2 ? 1 : -1,
+      x = side * s * (j <= 2 ? 0.45 : 0.83);
+    bar(
+      crest,
+      0x323944,
+      [x * 0.51, -0.31, 0],
+      [x, 0.21, -0.25],
+      s * 0.2,
+      0.68,
+      5,
+    );
+    bar(
+      crest,
+      "!" + hostile[m.id][2],
+      [x, 0.21, -0.25],
+      [x * 1.33, 0.21 + s * 0.44, -0.43],
+      s * 0.14,
+      0,
+      5,
+    );
+  }
+}
+function enemyMissile(a, b, color, kind) {
+  const g = cast(a, 0.32, (o, u) => {
+    o.position.lerpVectors(a, b, u);
+    o.position.y += sin(PI * u) * (kind === "rock" ? 2.3 : 0.74);
+    o.rotation.set(5 * u, 8 * u, 2 * u);
+  });
+  if (kind === "rock") orb(g, 0x7f5441, 0, 0, 0, 0.65, 0.56, 0.6);
+  else if (kind === "disc") {
+    mesh(g, cyl(8), plate, 0, 0, 0, 0.54, 0.16, 0.54);
+    hoop(g, "!" + color, 0, 0.09, 0, 0.49, 0.044);
+  } else
+    for (let j = -1; j <= 1; j++)
+      mesh(g, gem, "!" + color, j * 0.17, 0, 0, 0.1, 0.12, 0.63);
+}
+function enemyTechnique(m, targets, p, start) {
+  const { id, lv, band } = m,
+    c = hostile[id][2],
+    first = targets[0];
+  if (first === undefined) return;
+  const dest = lift(pads[first], 1.39);
+  // Delayed hits belong to the original defender, even if the pad is sold.
+  function hit(i, n, delay = 0, jam = 0, stun = 0) {
+    const victim = towers[i];
+    const land = () => {
+      if (!victim || towers[i] !== victim) return;
+      burst(lift(pads[i], 1.1), "!" + c, 7, 0.74);
+      hurtSuit(i, n, jam, stun);
+    };
+    if (!delay) return land();
+    cast(p, delay, (_, u) => {
+      if (u === 1) land();
+    });
+  }
+  if (band === 0) {
+    sweep(p, c, 0.32);
+    if (id === 2 || id === 5) quake(p, 1.89);
+    if (id === 3) puff(dest, c, 3.7, 0.81, false);
+    if ([0, 1, 2, 3, 4, 7].includes(id)) {
+      sweep(dest, c, 1.6);
+      hit(
+        first,
+        [16, 19, 12, 9, 11, 0, 0, 32][id],
+        0,
+        id === 0 ? 1.64 : 0.74,
+        id === 1 || id === 7 ? 0.48 : 0,
+      );
+    }
+    if (id === 6) twister(p, 1.56);
+  } else if (band === 2) {
+    for (const i of targets) {
+      const q = lift(pads[i], 1.31);
+      if (id === 0 || id === 7)
+        shot(lift(start, 1.16), i, c, id, id === 0 ? 19 : 39);
+      else if (id === 4 || id === 6) lightning(lift(start, 2.34), q, c, 1.38);
+      else {
+        enemyMissile(
+          start,
+          q,
+          c,
+          id === 5 ? "rock" : id === 2 ? "disc" : "blade",
+        );
+        if (id !== 5)
+          hit(
+            i,
+            id === 1 ? 20 : 12,
+            0.32,
+            id === 3 ? 0.87 : 0,
+            id === 1 ? 0.41 : 0,
+          );
+      }
+    }
+  }
+  if (lv < 2) return;
+  if (id === 0) {
+    puff(dest, 0x97ed41, 2.64, 0.62);
+    hit(first, 5, 0.31, 1.25, lv >= 4 ? 0.38 : 0);
+    if (lv >= 3 && targets.length > 1 && band === 0)
+      shot(start, targets[1], c, 0, 11);
+    if (lv >= 5) {
+      fireball(pads[first], 1, 2);
+      hit(first, 9, 0.64);
+    }
+  } else if (id === 1) {
+    sweep(dest, c, 2.3, 0.25);
+    hit(first, 6, 0.33, lv >= 4 ? 1.65 : 0);
+    if (lv >= 3 && targets.length > 1 && band !== 2) {
+      enemyMissile(start, lift(pads[targets[1]], 1), c, "blade");
+      hit(targets[1], 13, 0.32);
+    }
+    if (lv >= 5) {
+      twister(dest, 1.2);
+      for (const i of targets) hit(i, 8, 0.6);
+    }
+  } else if (id === 2) {
+    for (const side of [-1, 1]) barrierAt(p.clone().add(V(side * 0.74, 0, 0)));
+    if (lv >= 3) {
+      fracture(pads[first], 1.3, 0);
+      hit(first, 10, 0.19);
+    }
+    if (lv >= 5) {
+      quake(pads[first], 1.92);
+      hit(first, 13, 0.57, 0, 0.62);
+    }
+  } else if (id === 3) {
+    puff(lift(p, 1), 0xacee51, 4.2, 0.88);
+    if (lv >= 3) {
+      enemyMissile(start, dest, c, "seed");
+      hit(first, 11, 0.32, lv >= 4 ? 2 : 0);
+    }
+    if (lv >= 4) bind(pads[first], 6, 2, 1.26);
+    if (lv >= 5) {
+      barrierAt(p);
+      for (const ally of mobs)
+        if (ally.o.position.distanceTo(p) < 4)
+          ally.ward = Math.max(ally.ward, 1.45);
+    }
+  } else if (id === 4) {
+    lightning(start, dest, c, 0.74, 0.22);
+    hit(first, 5, 0.25, 0, lv >= 4 ? 0.45 : 0);
+    if (lv >= 5) {
+      flash(dest, c, 9);
+      hit(first, 9, 0.61);
+    }
+  } else if (id === 5) {
+    for (const i of targets) {
+      fracture(pads[i], 1.88, 8);
+      hit(i, 5, 0.34, 1.72);
+      if (lv >= 3) {
+        shards(pads[i], 1.08, 1);
+        hit(i, 6, 0.48);
+      }
+      if (lv >= 4) {
+        enemyMissile(lift(pads[i], 5), pads[i], c, "rock");
+        hit(i, 9, 0.32);
+      }
+      if (lv >= 5) {
+        quake(pads[i], 1.54);
+        hit(i, 12, 0.87, 0, 0.72);
+      }
+    }
+  } else if (id === 6) {
+    sky(pads[first], 2, c);
+    hit(first, 9, 0.23);
+    for (const i of targets) {
+      if (lv >= 4) {
+        for (const side of [-1, 1])
+          lightning(
+            lift(pads[i], 3),
+            pads[i].clone().add(V(side * 0.74, 0, 0)),
+            c,
+            1.28,
+          );
+        hit(i, 6, 0.4, 0, 0.82);
+      }
+      if (lv >= 5) {
+        sky(pads[i], 3, c);
+        hit(i, 12, 0.83);
+      }
+    }
+  } else {
+    puff(dest, 0xa3f742, 3.21, 0.86);
+    hit(first, 9, 0.47, 1.72);
+    if (lv >= 3 && band === 0)
+      for (const i of targets.slice(1)) shot(start, i, c, id, 22);
+  }
+}
+
 function species(n) {
   return 5 + ((Math.floor(n / 5) + 2) % 3);
 }
@@ -5309,6 +5678,8 @@ function titan(id) {
 }
 function attackState(id) {
   return {
+    lv: enemyLevel(id, wave),
+    band: 1,
     id,
     wait: id >= 5 ? 1.68 : 0.58 + rnd(1.05),
     windup: 0,
@@ -5358,10 +5729,12 @@ function hurtSuit(i, n, slow = 0, stun = 0) {
     return;
   }
   if (!stage)
-    n *= Math.min(
-      1.88,
-      0.7 + 0.05 * Math.min(wave, 6) + 0.037 * Math.max(0, wave - 10),
-    );
+    n *=
+      modes[difficulty].damage *
+      Math.min(
+        1.88,
+        0.7 + 0.05 * Math.min(wave, 6) + 0.037 * Math.max(0, wave - 10),
+      );
   let protectedBy = towers.some(
     (u, j) =>
       u.down <= 0 && guard(u.k) && pads[i].distanceTo(pads[j]) <= radius(u),
@@ -5426,9 +5799,10 @@ function executeFoe(m) {
     c = hostile[id][2],
     start = lift(p, id >= 5 ? 1.67 : 0.7);
   let targets = aim.filter((i) => towers[i] && towers[i].down <= 0);
-  if (id === 0 || id === 7)
+  enemyTechnique(m, targets, p, start);
+  if ((id === 0 || id === 7) && m.band === 1)
     for (let i of targets) shot(start, i, c, id, id === 0 ? 17 : 38);
-  if (id === 1 && targets.length) {
+  if (id === 1 && m.band === 1 && targets.length) {
     let i = targets[0],
       to = lift(pads[i], 1.68),
       victim = towers[i];
@@ -5445,12 +5819,16 @@ function executeFoe(m) {
   if (id === 2 || id === 3) {
     if (id === 2) barrierAt(p);
     for (let ally of mobs)
-      if (ally.hp > 0 && p.distanceTo(ally.o.position) < 3.55) {
-        if (id === 2) ally.ward = 2.35;
+      if (
+        ally.hp > 0 &&
+        p.distanceTo(ally.o.position) < (m.lv >= 4 ? 4.67 : 3.55)
+      ) {
+        if (id === 2) ally.ward = m.lv >= 2 ? 3.15 : 2.35;
         else {
           ally.hp = Math.min(
             ally.max,
-            ally.hp + ally.max * (ally.k === 5 ? 0.026 : 0.214),
+            ally.hp +
+              ally.max * (ally.k === 5 ? 0.026 : m.lv >= 2 ? 0.27 : 0.214),
           );
           let v = ally.o.position.clone().sub(p),
             g = cast(p, 0.67, (o, t) => {
@@ -5465,7 +5843,7 @@ function executeFoe(m) {
       }
     if (id === 3) tone(451, 1111, 0.43);
   }
-  if (id === 4 || id === 6) {
+  if ((id === 4 && m.band !== 0) || id === 6) {
     let source = start;
     for (let i of targets) {
       let dest = lift(pads[i], 1.87);
@@ -5490,7 +5868,11 @@ function executeFoe(m) {
         hurtSuit(i, enraged ? 29 : 47, 0, 1.34);
       }
     };
-    hit();
+    if (m.band === 2)
+      cast(p, 0.32, (_, u) => {
+        if (u === 1) hit();
+      });
+    else hit();
     if (enraged)
       cast(p, 0.52, (_, t) => {
         if (t === 1) hit();
@@ -5498,22 +5880,31 @@ function executeFoe(m) {
   }
   if (id === 7) {
     rumble(632, 0.59, 0.16);
-    for (let j of [-1, 1]) {
+    for (let j of [
+      -1,
+      1,
+      ...(m.lv >= 4 ? [-2] : []),
+      ...(m.lv >= 5 ? [2] : []),
+    ]) {
+      const child = (enraged && j === 1) || j === 2 ? 2 : 4;
       let d = Math.max(0, m.d + j * 1.15);
-      if (!stage) spawn(enraged && j === 1 ? 2 : 4, d);
+      if (!stage) spawn(child, d);
       else {
         let g = cast(p, 1.54, (o, t) => {
           o.position.z = p.z + j * (0.6 + t * 2);
           o.position.x = p.x + t * 1.8;
           o.scale.setScalar(Math.min(1, t * 7, (1 - t) * 5));
         });
-        g.add(beasts[j === 1 && enraged ? 2 : 4].clone());
+        g.add(beasts[child].clone());
       }
       burst(stage ? p : at(d), "!#69ffc1", 7);
     }
   }
   m.recoil = 0.48;
-  m.wait = id >= 5 ? (enraged ? 3.7 : 5.1) : [5.7, 6.2, 7.2, 6.6, 7.5][id];
+  m.wait =
+    (id >= 5 ? (enraged ? 3.7 : 5.1) : [5.7, 6.2, 7.2, 6.6, 7.5][id]) *
+    (stage ? 1 : modes[difficulty].cooldown) *
+    (1 - 0.045 * (m.lv - 1));
 }
 function markTargets(m) {
   m.warning = group(fxParent);
@@ -5555,10 +5946,7 @@ function enemyAI(m, dt) {
   if (m.wait > 0 || m.root > 0) return;
   let aim = [];
   towers.forEach((t, i) => {
-    if (
-      t.down <= 0 &&
-      pads[i].distanceTo(m.o.position) < (big ? 6.15 : id === 1 ? 4.25 : 4.69)
-    )
+    if (t.down <= 0 && pads[i].distanceTo(m.o.position) < enemyReach(id))
       aim.push(i);
   });
   if (!aim.length) {
@@ -5570,9 +5958,12 @@ function enemyAI(m, dt) {
       ? towers[b].lv - towers[a].lv
       : pads[a].distanceTo(m.o.position) - pads[b].distanceTo(m.o.position),
   );
+  const range = pads[aim[0]].distanceTo(m.o.position) / enemyReach(id);
+  m.band = range < 0.5 ? 0 : range > 0.78 ? 2 : 1;
+  const count = big ? (id === 5 ? 5 : id === 6 && m.enraged ? 4 : 2) : 1;
   m.aim = aim.slice(
     0,
-    big ? (id === 5 ? 5 : id === 6 && m.enraged ? 4 : 2) : 1,
+    count + (m.lv >= 3 && [0, 1, 4, 6, 7].includes(id) ? 1 : 0),
   );
   m.total = m.windup = big
     ? m.enraged
@@ -5628,6 +6019,30 @@ function poseFoe(m, v, clock) {
     r.rotation.z = -l.rotation.z;
     body.rotation.y = sin(a) * 0.091;
   }
+  // Each tier changes the windup. Range determines how the attack releases.
+  const motion = charge + hit;
+  if (m.band === 0) {
+    body.rotation.x += 0.81 * hit - 0.24 * charge;
+    l.rotation.z -= 0.96 * charge;
+    r.rotation.z += 0.96 * charge;
+  } else if (m.band === 2) {
+    body.rotation.x -= 0.55 * charge;
+    o.position.y += 0.51 * charge;
+    l.rotation.x -= 1.23 * charge;
+    r.rotation.x -= 1.23 * charge;
+  }
+  if (m.lv === 2) body.rotation.z += 0.53 * (charge - hit);
+  if (m.lv === 3) {
+    l.rotation.z += motion;
+    r.rotation.z -= motion;
+  }
+  if (m.lv === 4) o.rotation.y += tau * charge;
+  if (m.lv === 5) {
+    o.position.y += 0.81 * sin(PI * charge);
+    l.rotation.x -= 1.51 * motion;
+    r.rotation.x -= 1.51 * motion;
+    body.rotation.z += 0.34 * sin(PI * hit);
+  }
 }
 
 function suitState() {
@@ -5654,9 +6069,9 @@ function encounterHUD() {
     warning = b.windup > 0;
   $("#boss").hidden = false;
   $("#bossName").textContent =
-    info[0].toUpperCase() + (b.enraged ? "  /  ENRAGED" : "");
+    info[0].toUpperCase() + " · LV " + b.lv + (b.enraged ? "  /  ENRAGED" : "");
   $("#castName").textContent = warning
-    ? info[1] + " · " + b.windup.toFixed(1) + "s"
+    ? skillName(b) + " · " + b.windup.toFixed(1) + "s"
     : b.wait > 0
       ? "Recovering"
       : "Hunting";
@@ -5669,10 +6084,10 @@ function enemyRange(id) {
   foeView = true;
   foeIndex = id;
   document.body.classList.add("foes");
-  let { s, origin, t, targets } = stage;
+  let { s, t, targets } = stage;
   s.remove(t.o);
   targets.forEach((m) => s.remove(m.o));
-  let [name, skill, color, desc] = hostile[id];
+  let [name, skill, color] = hostile[id];
   $("#hangar").style.setProperty("--accent", color);
   $("#profile").innerHTML =
     "<small>" +
@@ -5690,8 +6105,7 @@ function enemyRange(id) {
     "</h2><h3>" +
     skill +
     "</h3>";
-  $("#ability").innerHTML =
-    "<p>" + desc + "</p><p>← → &nbsp; Browse enemies</p>";
+  enemyControls();
   $("#test").textContent = "Hero skills";
   $("#foes").textContent = "Heroes";
   stage.team = [0, 1, 2].map((k, i) => {
@@ -5699,10 +6113,13 @@ function enemyRange(id) {
     s.add(o);
     return { o, k, lv: 3, stun: 0, ...suitState() };
   });
+  const reach = enemyReach(id),
+    distance = reach * [0.41, 0.63, 0.87][foeDistance];
+  const x = -2.24 + distance;
   stage.points = [
-    V(0.92, 0.18, 1.32),
-    V(2.37, 0.18, -1.12),
-    V(3.21, 0.18, 1.47),
+    V(x, 0.18, 0),
+    V(x + 0.12, 0.18, -1.91),
+    V(x + 0.13, 0.18, 1.91),
   ];
   stage.foes = [id, ...(id === 2 || id === 3 ? [0, 1] : [])].map((k, i) => {
     let o = beasts[k].clone();
@@ -5721,9 +6138,11 @@ function enemyRange(id) {
       root: 0,
       hit: 0,
       ...attackState(k),
+      lv: i ? 1 : foeLevel,
       wait: 0.32,
     };
   });
+  decorateFoe(stage.foes[0]);
   stage.age = 0;
 }
 function playEnemy(dt) {
@@ -5735,8 +6154,14 @@ function playEnemy(dt) {
   cam.top = w / ratio;
   cam.bottom = -cam.top;
   cam.updateProjectionMatrix();
-  cam.position.set(-w * 0.32, 7.32, 12.5);
-  cam.lookAt(-w * 0.32, 0.98, 0);
+  const view = 0.63,
+    center = -w * 0.32;
+  cam.position.set(
+    center * cos(view) + 12.5 * sin(view),
+    8.4,
+    12.5 * cos(view) - center * sin(view),
+  );
+  cam.lookAt(center * cos(view), 0.98, -center * sin(view));
   let old = [effects, mobs, fxParent, shake, seed, towers, pads, sim];
   effects = stage.effects;
   mobs = foes;
@@ -5762,7 +6187,10 @@ function playEnemy(dt) {
       t.stun -= dt;
       recover(t, dt);
       t.o.position.copy(points[i]);
-      t.o.rotation.y = -1.35;
+      t.o.rotation.y = Math.atan2(
+        m.home.x - points[i].x,
+        m.home.z - points[i].z,
+      );
       t.o.rotation.x =
         t.stun > 0 ? 0.49 : t.blink > 0 ? -0.36 : 0.04 * sin(sim * 3);
     });
@@ -5841,7 +6269,12 @@ function stats(life, cash, wave) {
   $("#life").innerHTML = icon("heart", "#ff5872") + life;
   $("#money").innerHTML = icon("coin", "#ffcb52") + cash;
   $("#wave").innerHTML =
-    icon("wave", "#9faaff") + "<small>WAVE</small>" + wave + "<small>∞</small>";
+    icon("wave", "#9faaff") +
+    "<small>WAVE</small>" +
+    wave +
+    "<small>· CREEPS LV " +
+    enemyLevel(0, wave) +
+    "</small>";
 }
 stats(15, 140, 1);
 let cards = roster.slice(0, 8).map(([name, skill, color, cost], i) => {
@@ -6048,6 +6481,7 @@ function reset() {
   hud();
 }
 function next() {
+  difficulty = nextDifficulty;
   refreshShield();
   state = "fight";
   queue = lineup(++wave);
@@ -6062,6 +6496,7 @@ function spawn(k, d = 0) {
     max =
       base *
       healthScale(wave) *
+      modes[difficulty].health *
       (k === 5 ? 0.81 + 0.014 * Math.max(0, wave - 10) : 1),
     o = beasts[id].clone(),
     el = label("hp");
@@ -6073,7 +6508,10 @@ function spawn(k, d = 0) {
     o,
     k,
     d,
-    v: v * (1 + Math.min(0.43, Math.max(0, wave - 10) * 0.013)),
+    v:
+      v *
+      modes[difficulty].pace *
+      (1 + Math.min(0.43, Math.max(0, wave - 10) * 0.013)),
     max,
     hp: max,
     el,
@@ -6087,6 +6525,7 @@ function spawn(k, d = 0) {
     phase: rnd(6),
     roar: 3.8,
   });
+  decorateFoe(mobs.at(-1));
 }
 function damage(m, n, k) {
   m.hp -=
@@ -6313,7 +6752,7 @@ function pause(help = false) {
   dialog(
     help ? "FIELD GUIDE" : "PAUSED",
     help
-      ? "Endless defense. Bosses arrive every fifth wave. Pick a hero and a + pad to recruit. Each wave gives 1 XP. Select a hero to train early, mix elements or sell. Level 5 unlocks mastery. Shields recharge each wave and prevent stuns within range. The strongest shield of each element contributes. Forge discoveries are saved in this browser when storage is available.<br><br>Goro shatters chilled foes for 65% bonus damage. Yuki raises slowing ice. Raijin chains lightning across four targets. Kage alternates dashes and shuriken throws. Bara and Kuro build walls. Heavy creeps break them faster, and flying enemies pass above them.<br><br>Meteor cancels boss attacks during red warnings. Broken suits reboot after 4 seconds. Shields reduce incoming damage. Spend gold in Supplies. Choose a blessing every 3 waves. Best clear · " +
+      ? "Endless defense. Bosses arrive every fifth wave. Pick a hero and a + pad to recruit. Clear waves 2, 4, 7 and 10 to unlock upgrades. Select a hero and spend gold to level up. Each XP gives 15% off, up to 30%. Enemies evolve at waves 4, 8, 12 and 16. Bosses gain a level every five waves. Change difficulty from the top bar. Changes during battle start next wave. Level 5 unlocks mastery. Shields recharge each wave and prevent stuns within range. The strongest shield of each element contributes. Forge discoveries are saved in this browser when storage is available.<br><br>Goro shatters chilled foes for 65% bonus damage. Yuki raises slowing ice. Raijin chains lightning across four targets. Kage alternates dashes and shuriken throws. Bara and Kuro build walls. Heavy creeps break them faster, and flying enemies pass above them.<br><br>Meteor cancels boss attacks during red warnings. Broken suits reboot after 4 seconds. Shields reduce incoming damage. Spend gold in Supplies. Choose a blessing every 3 waves. Best clear · " +
           best +
           ".<br><br>1–8 recruit · F forge · M meteor · Esc cancel · Space pause<br>Drag to pan · Wheel to zoom · Q / E rotate"
       : "Sunfall Crossing &nbsp; • &nbsp; Wave " + (wave || 1),
@@ -6346,6 +6785,7 @@ function choose(k) {
   tone(490, 680, 0.1);
 }
 function hud() {
+  showMode();
   stats(hp, cash, wave || 1);
   shield = Math.max(0, capacity() - spentShield);
   let ward = state === "ready" || state === "rest" ? capacity() : shield;
@@ -6366,9 +6806,7 @@ function hud() {
   tip.replaceChildren();
   let t = towers[slot];
   if (t) {
-    let cost = Math.round(
-        roster[t.k][3] * (0.41 + t.lv * 0.34) * (1 - t.xp / (required(t) || 1)),
-      ),
+    const cost = trainingCost(t),
       sell = Math.floor(t.paid * 0.65);
     let mastery = paths[t.k][4];
     let info = document.createElement("div");
@@ -6381,7 +6819,12 @@ function hud() {
       "<br><small>" +
       (t.lv === 5
         ? "★ " + mastery
-        : t.xp + " / " + required(t) + " XP · +1 per wave") +
+        : (canTrain(t) ? "Ready" : "Clear wave " + gates[t.lv]) +
+          " · " +
+          t.xp +
+          " XP · " +
+          15 * t.xp +
+          "% off") +
       "</small>";
     info.title = t.lv === 5 ? traits[t.k][3] : traits[t.k][t.lv - 1];
     tip.append(info);
@@ -6391,21 +6834,22 @@ function hud() {
         "<br><small>Next · " + paths[t.k][t.lv] + "</small>",
       );
     if (guard(t.k)) tip.append("Shield +" + shieldPower(t));
-    if (t.lv < 5)
-      btn(
+    if (t.lv < 5) {
+      const unlocked = canTrain(t);
+      const index = slot;
+      const buyLevel = btn(
         tip,
-        "Train  " + cost,
-        () => {
-          if (cash >= cost) {
-            cash -= cost;
-            t.paid += cost;
-            rank(t);
-            if (state !== "ready") burst(pads[slot], light);
-            hud();
-          } else tone(155, 85, 0.18);
-        },
-        cash >= cost ? "gold" : "",
+        (unlocked ? "Upgrade · " : "Locked · ") + cost,
+        () => trainHero(index),
+        unlocked && cash >= cost ? "gold" : "",
       );
+      buyLevel.disabled = !unlocked || cash < cost;
+      buyLevel.title = !unlocked
+        ? "Clear wave " + gates[t.lv]
+        : cash < cost
+          ? "Need " + (cost - cash) + " more gold"
+          : "Unlock " + paths[t.k][t.lv];
+    }
     btn(tip, "Skills", () => {
       trialLevel = t.lv;
       preview(t.k);
@@ -6451,8 +6895,10 @@ cards.forEach((e, i) => (e.onclick = () => choose(i)));
 action.onclick = () => (state === "ready" ? next() : choose(99));
 $("#help").onclick = () => pause(true);
 $("#pause").onclick = () => pause();
+$("#mode").onclick = $("#setMode").onclick = changeMode;
 $("#speed").onclick = (e) => {
-  speed = 3 - speed;
+  speed = speed === 4 ? 1 : speed * 2;
+  saveRun();
   e.currentTarget.textContent = speed + "×";
 };
 $("#sound").onclick = (e) => {
@@ -6468,7 +6914,7 @@ window.onkeydown = (e) => {
   wake();
   if (display) {
     if (k === "t") toggleRange(!stage);
-    if (stage && !foeView && /^[1-5]$/.test(k)) selectLevel(+k);
+    if (stage && /^[1-5]$/.test(k)) setDrillLevel(+k);
     if (k === "enter" || k === "escape") exitBay(k === "enter");
     if (k === "arrowleft" || k === "arrowright")
       cycle(k === "arrowleft" ? -1 : 1);
@@ -6754,15 +7200,21 @@ let savedInfo = "";
 $("#foes").onclick = () => {
   if (foeView) toggleRange(false);
   else {
+    foeLevel = enemyLevel(5, wave);
     savedInfo = $("#profile").innerHTML;
     enemyRange(5);
   }
 };
 $("#test").onclick = () => toggleRange(foeView || !stage);
 $("#supply").onclick = endlessUpgrade;
-for (let n = 1; n <= 5; n++) btn($("#levels"), String(n), () => selectLevel(n));
+for (let n = 1; n <= 5; n++)
+  btn($("#levels"), String(n), () => setDrillLevel(n));
 ["Close", "Mid", "Far"].forEach((name, j) =>
   btn($("#distances"), name, () => {
+    if (foeView) {
+      foeDistance = j;
+      return enemyRange(foeIndex);
+    }
     trialRange = j;
     selectLevel(trialLevel);
   }),
@@ -6791,6 +7243,8 @@ function saveRun() {
       queue,
       delay,
       speed,
+      difficulty,
+      nextDifficulty,
       muted,
       sim,
       spentShield,
@@ -6848,6 +7302,11 @@ function restoreRun() {
       boost,
       kills,
     } = data);
+    difficulty = modes[data.difficulty] ? data.difficulty : 0;
+    nextDifficulty = modes[data.nextDifficulty]
+      ? data.nextDifficulty
+      : difficulty;
+    if (![1, 2, 4].includes(speed)) speed = 1;
     data.towers.forEach((t, i) => {
       if (!t) return;
       buy(i, t.k, true);

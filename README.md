@@ -12,9 +12,21 @@ Rift Guard is a 3D tower defense game that runs offline in a browser. Defend Sun
 
 The single HTML file includes the game, 3D models, sounds and fonts. It needs no server or account. The game saves your run, Forge discoveries and best completed wave in browser storage when available. Reopen the same file or URL in the same browser to resume. Effects and projectiles in flight are temporary and may disappear on reload.
 
+## Difficulty and speed
+
+Click **Difficulty** on the opening screen to cycle through the three modes. You can also click the mode in the top bar. A change during combat takes effect on the next wave. Click the speed button to switch between **1×**, **2×** and **4×**. The game saves both preferences with the run.
+
+| Mode | Enemy health | Movement speed | Incoming damage | Attack cooldown |
+| --- | --- | --- | --- | --- |
+| Normal | 100% | 100% | 100% | 100% |
+| Hard | 131% | 109% | 124% | 88% |
+| Nightmare | 168% | 118% | 154% | 73% |
+
 ## Your first run
 
-Pick a hero, then click a **+** pad. Heroes earn experience as you clear waves. Select a deployed hero to train, inspect skills, sell or fuse. In the Forge, try Earth + Fire. You can use the result as an ingredient in another recipe.
+Pick a hero, then click a **+** pad. Select a deployed hero to upgrade, inspect skills, sell or fuse. In the Forge, try Earth + Fire. You can use the result as an ingredient in another recipe.
+
+Clear waves **2, 4, 7 and 10** to unlock hero levels **2, 3, 4 and 5** for this run. An ↑ on a hero means you can afford the next level. Select that hero and click **Upgrade** to spend gold. Each wave a hero completes earns 1 XP toward a 15% discount, up to 30%. Buying a level resets that hero’s XP. Heroes stay at their current level until you upgrade them.
 
 A red marker under a hero means a boss is winding up an attack. Aim Meteor at the boss to interrupt it. A broken suit reboots in four seconds. Shield heroes protect nearby teammates, and the Supplies menu lets you spend spare gold on repairs or team damage.
 
@@ -31,7 +43,13 @@ A red marker under a hero means a boss is winding up an attack. Aim Meteor at th
 
 In the armor viewer, use **Try attacks** and **1–5** to compare skills at each level. Select **Close**, **Mid**, or **Far** to replay the move at that distance. Choose **Enemies** to preview all five creeps and three bosses. Use the arrow keys to browse.
 
-![Nyx using Sky Harpoon against three heroes](docs/nyx.png)
+### Enemy evolution
+
+Creeps reach levels 2 through 5 on waves **4, 8, 12 and 16**. Bosses arrive at level 1 on wave 5 and gain a level every five waves, reaching level 5 on wave 25. Higher levels add abilities to the earlier attacks. The wave display shows the creep level, and each boss has its own level and attack countdown.
+
+Enemy attacks depend on the distance to their primary target when they start winding up. For example, Krag uses Crushing Fists up close, Fault Breaker at midrange and Boulder Siege at a distance. In **Enemies**, select a level and distance to see how each attack changes.
+
+![Level 5 Nyx attacking three heroes with Storm Lance](docs/nyx.png)
 
 ## Combat
 
