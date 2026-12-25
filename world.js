@@ -621,12 +621,16 @@ roster.push(
   ["Bara", "Briar wall", "#94df65", 125, 4, 1.47, 32],
   ["Yoru", "Execution", "#c575ff", 145, 5.4, 1.4, 55],
   ["Kiri", "Scald", "#ffd6bd", 110, 4.8, 1.33, 29],
-  ["Hikari", "Polar arc", "#60ffde", 135, 4.6, 1.35, 37],
+  ["Hikari", "Polar arc", "#a3cbff", 135, 4.6, 1.35, 37],
   ["Gin", "Silver tide", "#bbcdfc", 120, 4.35, 1.33, 39],
   ["Kuro", "Ember wall", "#ff7977", 170, 4.45, 1.45, 53],
-  ["Ame", "Storm bind", "#6bffbe", 175, 4.65, 1.46, 51],
+  ["Ame", "Storm bind", "#77f794", 175, 4.65, 1.46, 51],
   ["Akane", "Fire spread", "#ff9e33", 135, 4.5, 1.47, 41],
   ["Rei", "Frost guard", "#f3aaff", 185, 4.4, 1.68, 53],
+  ["Rook", "Shield legion", "#ffcb65", 145, 4.96, 4.36, 47],
+  ["Yuna", "Mirror cut", "#acb6ff", 135, 4.9, 1.36, 41],
+  ["Ren", "Plasma lance", "#ff6891", 140, 5.3, 1.48, 47],
+  ["Sol", "Twin orbit", "#ffc182", 230, 5.05, 1.82, 69],
 );
 const elements = [
   "Earth",
@@ -649,6 +653,10 @@ const elements = [
   "Monsoon",
   "Wildfire",
   "Prism",
+  "Legion",
+  "Black Ice",
+  "Plasma",
+  "Equinox",
 ];
 const recipes = [
   [0, 4],
@@ -663,6 +671,10 @@ const recipes = [
   [9, 6],
   [6, 4],
   [14, 7],
+  [0, 7],
+  [1, 3],
+  [4, 2],
+  [14, 17],
 ];
 const shields = [7, 11, 16, 19],
   guard = (k) => shields.includes(k);
@@ -687,11 +699,15 @@ const talents = [
   "Storm vines bind, drench and electrocute a wide area.",
   "Flames spread from each burning target to its neighbors.",
   "Crystal shield freezes and shocks foes. Blocks 5 crystal damage each wave.",
+  "Splits into three sword fighters. They run onto the road, block creeps and trade blows before regrouping.",
+  "Crossed ice blades chill up to three foes and ignore armor.",
+  "A piercing plasma beam burns every creep along its path.",
+  "Twin stars push enemies back, slow them and discharge arcs through the crowd.",
 ];
 const known = new Set();
 try {
   for (let k of JSON.parse(localStorage.getItem("sunfall.alchemy") || "[]"))
-    if (Number.isInteger(k) && k >= 8 && k < 20) known.add(k);
+    if (Number.isInteger(k) && k >= 8 && k < roster.length) known.add(k);
 } catch {}
 const paths = [
   [
@@ -726,6 +742,22 @@ const paths = [
   ["Storm bind", "Rain roots", "Thunder vines", "Overgrowth", "Cloud forest"],
   ["Fire spread", "Ignition", "Fire seeds", "Flashover", "Crown fire"],
   ["Frost guard", "Splinter", "Light split", "Cryostasis", "Prism citadel"],
+  [
+    "Shield legion",
+    "Shield lock",
+    "Fourth blade",
+    "Siege drill",
+    "Five banners",
+  ],
+  [
+    "Mirror cut",
+    "Cold steel",
+    "Fourth mirror",
+    "Deep freeze",
+    "Five reflections",
+  ],
+  ["Plasma lance", "Hot core", "Long shot", "Arc lock", "Solar cannon"],
+  ["Twin orbit", "Lunar drag", "Solar reach", "Cracked shell", "Gravity well"],
 ];
 const traits = [
   [
@@ -847,6 +879,30 @@ const traits = [
     "A second ray of lightning hits the pack.",
     "Crystal wards freeze enemies longer.",
     "Three refracted beams lock enemies in ice.",
+  ],
+  [
+    "Each sword strike holds its target longer.",
+    "A fourth warrior joins the charge.",
+    "Warriors survive an extra hit and break armor.",
+    "Rook divides into five independent fighters.",
+  ],
+  [
+    "Chilled targets take 42% more damage.",
+    "A fourth blade reaches a wider group.",
+    "The blades briefly freeze their targets.",
+    "Five mirrors cut five enemies at once.",
+  ],
+  [
+    "The beam burns for three seconds.",
+    "The lance extends beyond normal range.",
+    "Hitting a burning foe stuns it.",
+    "A much wider beam sweeps the lane.",
+  ],
+  [
+    "The slow lasts twice as long.",
+    "The orbit reaches farther.",
+    "Stellar arcs expose armor.",
+    "Doubles the knockback against ordinary enemies.",
   ],
 ];
 const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -1666,12 +1722,274 @@ function elementalHit(t, i, power, near) {
   }
 }
 
+// Small articulated legionaries share geometry across every deployment.
+function legionary() {
+  const soldier = new T.Group(),
+    body = group(soldier),
+    sword = group(soldier, 0.23, 0.73, 0);
+  const gold = 0xf1b348,
+    visor = "!#fff0ae";
+  panel(body, plate, 0, 0.58, 0, 0.39, 0.41, 0.28);
+  panel(body, gold, 0, 0.75, 0, 0.44, 0.13, 0.26);
+  mesh(body, cyl(10, 0.91), gold, 0, 0.938, 0, 0.191, 0.29);
+  panel(body, carbon, 0, 0.932, 0.149, 0.316, 0.115, 0.084);
+  panel(body, visor, 0, 0.94, 0.196, 0.246, 0.043, 0.013);
+  for (let n = -2; n <= 2; n++)
+    panel(
+      body,
+      0xdd4624,
+      0,
+      1.14 - 0.025 * n * n,
+      n * 0.081,
+      0.087,
+      0.21,
+      0.081,
+    );
+  panel(body, carbon, -0.24, 0.57, 0.253, 0.38, 0.58, 0.113);
+  panel(body, gold, -0.24, 0.57, 0.311, 0.33, 0.52, 0.045);
+  panel(body, 0xac3427, -0.24, 0.57, 0.334, 0.252, 0.431, 0.019);
+  mesh(body, gem, visor, -0.24, 0.57, 0.355, 0.079, 0.162, 0.02);
+  bar(sword, plate, [0, 0, 0], [0.137, -0.18, 0.26], 0.081);
+  panel(sword, gold, 0.137, -0.18, 0.26, 0.272, 0.045, 0.069);
+  bar(sword, chrome, [0.137, -0.18, 0.26], [0.14, 0.49, 0.49], 0.081, 0, 4);
+  bar(sword, visor, [0.137, -0.18, 0.311], [0.14, 0.49, 0.49], 0.029, 0);
+  weld(body);
+  weld(sword);
+  for (let s of [-1, 1]) {
+    let leg = group(soldier, 0.111 * s, 0.413, 0);
+    panel(leg, plate, 0, -0.171, 0, 0.147, 0.363, 0.137);
+    panel(leg, gold, 0, -0.32, 0.046, 0.175, 0.191, 0.224);
+    weld(leg);
+  }
+  return soldier;
+}
+function deployLegion(t, i, power, saved = null) {
+  const origin = t.origin || pads[i],
+    n = t.lv >= 5 ? 5 : t.lv >= 3 ? 4 : 3;
+  const duration = 3.58,
+    offset = saved?.age || 0;
+  const squad = (t.squad = saved || {
+    age: 0,
+    power,
+    units: Array.from({ length: n }, (_, j) => ({
+      x: origin.x,
+      z: origin.z,
+      guard: t.lv >= 4 ? 5 : 4,
+      cd: 0,
+      hit: 0,
+    })),
+  });
+  const scale = 1 + 0.05 * (t.lv - 1);
+  const g = cast(V(), duration - offset, (ctx, ratio) => {
+    const elapsed = offset + ratio * (duration - offset),
+      dt = elapsed - squad.age;
+    squad.age = elapsed;
+    const end =
+      !t.o.parent ||
+      t.down > 0 ||
+      t.k !== 20 ||
+      t.squad !== squad ||
+      !squad.units.some((u) => u.guard > 0);
+    if (end || ratio >= 1) {
+      ctx.visible = false;
+      if (t.squad === squad) {
+        delete t.squad;
+        t.o.visible = true;
+        t.o.scale.setScalar(1 + 0.05 * (t.lv - 1));
+      }
+      return;
+    }
+    const returning = elapsed > duration - 0.52;
+    t.o.visible = elapsed < 0.22 || elapsed > duration - 0.23;
+    t.o.scale.setScalar(
+      scale *
+        Math.max(
+          0.001,
+          clamp(1 - elapsed / 0.22),
+          clamp((elapsed - duration + 0.23) / 0.23),
+        ),
+    );
+    const assigned = new Set(),
+      candidates = mobs.filter(
+        (m) => m.hp > 0 && m.o.position.distanceTo(origin) < radius(t) + 1.04,
+      );
+    squad.units.forEach((u, j) => {
+      const o = ctx.children[j];
+      if (u.guard <= 0) {
+        o.visible = false;
+        return;
+      }
+      u.cd -= dt;
+      u.hit -= dt;
+      let target =
+        candidates.find((m) => m.hp > 0 && !assigned.has(m)) ||
+        candidates.find((m) => m.hp > 0);
+      if (target) assigned.add(target);
+      const p = target?.o.position,
+        spread = (j - (n - 1) * 0.5) * 0.37;
+      const dest = returning
+        ? origin
+        : p
+          ? V(p.x - 0.76, 0, p.z + spread)
+          : V(
+              origin.x + sin((j * tau) / n) * 0.86,
+              0,
+              origin.z + cos((j * tau) / n) * 0.86,
+            );
+      const dx = dest.x - u.x,
+        dz = dest.z - u.z,
+        d = Math.hypot(dx, dz),
+        step = clamp((dt * (returning ? 20 : 10.6)) / Math.max(0.01, d));
+      u.x += dx * step;
+      u.z += dz * step;
+      let moving = d > 0.22,
+        phase = elapsed * 21 + j * 1.5;
+      o.position.set(
+        u.x,
+        0.19 + (moving ? 0.06 * Math.abs(sin(phase)) : 0),
+        u.z,
+      );
+      o.rotation.y =
+        !returning && p && d < 1
+          ? Math.atan2(p.x - u.x, p.z - u.z)
+          : Math.atan2(dx, dz);
+      o.scale.setScalar(Math.min(1, elapsed * 5, (duration - elapsed) * 4));
+      let [body, blade, l, r] = o.children;
+      body.rotation.x = u.hit > 0 ? -0.32 : 0.1;
+      l.rotation.x = moving ? 0.57 * sin(phase) : -0.14;
+      r.rotation.x = -l.rotation.x;
+      blade.rotation.x =
+        -0.71 + 2.36 * Math.max(0, 1 - Math.abs(u.cd - 0.41) * 7);
+      if (
+        returning ||
+        !p ||
+        Math.hypot(p.x - u.x, p.z - u.z) > 1.13 ||
+        u.cd > 0
+      )
+        return;
+      u.cd = 0.58;
+      stop(target, t.lv >= 2 ? 0.51 : 0.29);
+      if (t.lv >= 4) target.exposed = Math.max(target.exposed, 1.7);
+      damage(target, power * 0.31, 20);
+      burst(lift(o.position, 0.64), "!#ffcd62", 4, 0.37);
+      tone(514 + j * 42, 137, 0.1, "triangle", 0.047);
+      if (target.hp > 0) {
+        u.guard -= target.k === 5 ? 2 : 1;
+        u.hit = 0.16;
+        if (u.guard <= 0) burst(o.position, "!#ff6638", 8, 0.72);
+      }
+    });
+  });
+  for (let j = 0; j < squad.units.length; j++) g.add(unitModel.clone());
+  if (!saved) {
+    burst(origin, "!#ffeeaa", 16, 1.18);
+    tone(150, 780, 0.27);
+  }
+}
+function extraAttack(t, i, power, near) {
+  const { k, p, lv } = t,
+    from = t.origin || pads[i];
+  if (k === 20) return deployLegion(t, i, power);
+  if (k === 21) {
+    const targets = near(lv >= 3 ? 3.26 : 2.5).slice(
+      0,
+      lv === 5 ? 5 : lv >= 3 ? 4 : 3,
+    );
+    for (let [j, m] of targets.entries()) {
+      const q = m.o.position.clone();
+      sweep(q, 0xc097ff, j * 2.5);
+      shards(q, 0.63, 1);
+      const g = cast(q, 0.62, (g, x) => {
+        g.rotation.y = j + x * 5;
+        g.scale.setScalar(Math.max(0.001, sin(x * PI)));
+      });
+      for (let s of [-1, 1])
+        bar(
+          g,
+          "!#a0eaff",
+          [s * 0.77, 0.12, 0],
+          [-s * 0.77, 1.79, 0],
+          0.093,
+          0,
+          4,
+        );
+      const ice = m.slow > 0;
+      m.slow = 2.47;
+      if (lv >= 4) stop(m, 0.45);
+      damage(m, power * (lv >= 2 && ice ? 1.42 : 1), k);
+    }
+  } else if (k === 22) {
+    const dir = p.clone().sub(from).normalize();
+    const tip = from
+        .clone()
+        .addScaledVector(dir, radius(t) + (lv >= 3 ? 1.96 : 0.65)),
+      line = new T.Line3(from, tip);
+    const a = lift(from, 2.69),
+      b = lift(tip, 0.48);
+    const ray = cast(a, 0.45, (g, x) => {
+      for (const o of g.children)
+        o.scale.x = o.scale.z = o.userData.radius * (1 - x);
+    });
+    const v = b.clone().sub(a);
+    for (let [r, c] of [
+      [0.084, "!#ff3674"],
+      [0.043, "!#fffadd"],
+    ])
+      bar(ray, c, [0, 0, 0], v.toArray(), r).userData.radius = r;
+    lightning(a, b, 0xff4964, 1.26);
+    flash(p, 0xff2059, 9);
+    tone(841, 56, 0.37);
+    for (let m of mobs)
+      if (
+        m.hp > 0 &&
+        m.o.position.distanceTo(
+          line.closestPointToPoint(m.o.position, true, V()),
+        ) < (lv >= 5 ? 1.79 : 1.06)
+      ) {
+        const hot = m.burn > 0;
+        m.dot = Math.max(m.dot, power * 0.16);
+        m.burn = lv >= 2 ? 3 : 1.65;
+        if (lv >= 4 && hot) stop(m, 0.4);
+        damage(m, power, k);
+        puff(lift(m.o.position, 0.44), 0xff4627, 1.76);
+      }
+  } else {
+    const area = lv >= 3 ? 3.38 : 2.49;
+    const g = cast(p, 1.17, (o, x) => {
+      o.rotation.y = x * tau;
+      o.scale.setScalar(Math.max(0.001, sin(PI * x) ** 0.44));
+    });
+    for (let s of [-1, 1]) {
+      let c = s < 0 ? "!#ff993e" : "!#68dfff";
+      mesh(g, ball, c, s * area * 0.76, 1, 0, 0.4);
+      hoop(g, c, 0, 1, 0, area * 0.76, 0.037).rotation.z = s * 0.39;
+    }
+    flash(p, 0xb586ff, 12);
+    rumble(480, 0.98, 0.26);
+    const targets = near(area);
+    for (let [j, m] of targets.entries()) {
+      m.d = Math.max(0, m.d - (m.k === 5 ? 0.14 : lv === 5 ? 1.61 : 0.76));
+      m.slow = lv >= 2 ? 2.6 : 1.3;
+      if (lv >= 4) m.exposed = 3;
+      damage(m, power, k);
+      if (j < 5)
+        lightning(
+          lift(p, 1),
+          lift(m.o.position, 0.47),
+          j % 2 ? 0xff814a : 0x6baaff,
+          0.7,
+        );
+    }
+  }
+}
+
 function attack(t, i) {
   let { k, lv, p } = t,
     from = t.origin || pads[i],
     power = roster[k][6] * [1, 1.29, 1.66, 2.07, 2.63][lv - 1],
     near = (r) =>
       mobs.filter((m) => m.hp > 0 && m.o.position.distanceTo(p) <= r);
+  if (k >= 20) return extraAttack(t, i, power, near);
   if (k >= 4) return elementalHit(t, i, power, near);
   if (k === 0) {
     let r = lv === 1 ? 1.95 : lv === 5 ? 2.68 : 2.24,
@@ -1975,7 +2293,9 @@ function lab(first = -1, book = false) {
     veil.innerHTML =
       '<section id="lab"><div class="flex heading"><b>ELEMENT FORGE</b><span>' +
       known.size +
-      ' / 12 discovered</span></div><p>Combine two elements. Heroes stay on the field. Mix discoveries again to find rarer forms.</p><div class="labbody"><div id="collection"></div><div id="mix"></div></div></section>';
+      " / " +
+      recipes.length +
+      ' discovered</span></div><p>Combine two elements. Heroes stay on the field. Mix discoveries again to find rarer forms.</p><div class="labbody"><div id="collection"></div><div id="mix"></div></div></section>';
     let h = $(".heading"),
       grid = $("#collection"),
       mix = $("#mix");
@@ -2009,7 +2329,7 @@ function lab(first = -1, book = false) {
       }
       grid.className = "book";
     } else
-      for (let k = 0; k < 20; k++) {
+      for (let k = 0; k < roster.length; k++) {
         if (k < 8 || known.has(k)) grid.append(tile(k, () => pickHero(k)));
         else {
           let e = document.createElement("div");
@@ -2108,7 +2428,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 const paint = [
   0xb24f20, 0xe0ebee, 0x214677, 0x4c396b, 0xbd2916, 0x1376a9, 0x35704b,
   0x9eafbf, 0x802917, 0x354a8e, 0x84adc0, 0x426942, 0x342342, 0xbd8772,
-  0x368d8c, 0xa4afc2, 0x4e3441, 0x1c6264, 0xb8611c, 0x8c739c,
+  0x6251bc, 0xa4afc2, 0x4e3441, 0x137347, 0xac3b19, 0xae6fd6, 0xcea043,
+  0x494491, 0xbb2c57, 0x424d88,
 ];
 const plate = 0x364354,
   seal = 0x101820,
@@ -2212,6 +2533,318 @@ function weld(g) {
   });
   return g;
 }
+// Back-mounted geometry is shared by the battlefield, the armory and the Forge.
+function signature(k, rig, head, chest, glow, col) {
+  const bright = "!#e3ffff";
+  function arc(parent, c, x, y, z, r, w, start, angle) {
+    return mesh(
+      parent,
+      new T.TorusGeometry(r, w, 6, 36, angle),
+      c,
+      x,
+      y,
+      z,
+      1,
+    ).rotateZ(start);
+  }
+  function spike(a, b, c, r = 0.11) {
+    bar(rig, c, a, b, r, 0, 5);
+  }
+  if (k === 8) {
+    for (let s of [-1, 1])
+      for (let j = 0; j < 3; j++) {
+        let x = s * (0.37 + j * 0.17),
+          h = 1.06 - 0.16 * j;
+        bar(rig, 0x49312a, [x, 0.01, 0], [x * 1.31, h, 0], 0.225, 0.68);
+        bar(rig, glow, [x * 1.31, h, 0], [x * 1.31, h + 0.08, 0], 0.132, 0.84);
+        spike(
+          [x * 1.31, h + 0.07, 0],
+          [x * 1.35, h + 0.29, 0],
+          0xff9e27,
+          0.084,
+        );
+      }
+  }
+  if (k === 9) {
+    for (let n = 0; n < 3; n++) {
+      let rotor = group(rig, 0, 0.59 + n * 0.17, -0.08);
+      rotor.rotation.set(1.07, 0.24 * (n - 1), n * 1.91);
+      arc(
+        rotor,
+        n === 1 ? glow : chrome,
+        0,
+        0,
+        0,
+        1.15 - n * 0.113,
+        0.058,
+        0,
+        4.85,
+      );
+      mesh(rotor, gem, bright, 1.15 - n * 0.113, 0, 0, 0.086, 0.26, 0.076);
+    }
+  }
+  if (k === 10) {
+    for (let j = -4; j <= 4; j++) {
+      let a = j * 0.36,
+        r = j % 2 === 0 ? 1.46 : 1.08;
+      let o = mesh(
+        rig,
+        gem,
+        j % 2 === 0 ? 0xa5e7fb : glow,
+        sin(a) * r * 0.67,
+        0.14 + cos(a) * r * 0.67,
+        0,
+        0.146,
+        0.57,
+        0.144,
+      );
+      o.rotation.z = -a;
+    }
+  }
+  if (k === 11 || k === 17) {
+    for (let s of [-1, 1]) {
+      let p = [s * 0.22, 0, 0];
+      for (let j = 0; j < 4; j++) {
+        const v = [s * (0.33 + j * 0.21), 0.46 + j * 0.21, 0];
+        bar(rig, k === 11 ? 0x76532a : 0x24594e, p, v, 0.092, 0.83);
+        spike(
+          v,
+          [v[0] + s * 0.03, v[1] + 0.37, 0.045],
+          k === 11 ? 0xacdb55 : 0x48e587,
+          0.096,
+        );
+        if (k === 11)
+          spike(v, [v[0] + s * 0.33, v[1] + 0.03, 0], 0xe7a95b, 0.076);
+        p = v;
+      }
+    }
+  }
+  if (k === 12) {
+    mesh(rig, ball, 0x171126, 0, 0.52, -0.19, 0.917, 0.917, 0.132);
+    arc(rig, glow, 0, 0.52, -0.045, 0.91, 0.052, 0, tau);
+    arc(rig, "!#fd8eff", 0, 0.52, -0.07, 1.054, 0.018, 0, tau);
+    for (let j = 0; j < 11; j++) {
+      let a = (j * tau) / 11;
+      spike(
+        [sin(a) * 0.9, 0.52 + cos(a) * 0.9, 0],
+        [sin(a) * 1.26, 0.52 + cos(a) * 1.26, 0],
+        col,
+      );
+    }
+  }
+  if (k === 13) {
+    for (let s of [-1, 1]) {
+      bar(rig, 0xad744f, [s * 0.55, -0.55, 0], [s * 0.55, 0.61, 0], 0.235);
+      for (let y of [-0.4, 0.41])
+        bar(rig, chrome, [s * 0.55, y, 0], [s * 0.55, y + 0.091, 0], 0.25);
+      for (let n = 0; n < 2; n++) {
+        let x = s * (0.48 + 0.26 * n),
+          h = 1.21 - 0.23 * n;
+        bar(rig, 0xd9a878, [x, 0.42, 0], [x, h, 0], 0.103);
+        bar(rig, glow, [x, h, 0], [x, h + 0.074, 0], 0.124);
+      }
+    }
+  }
+  if (k === 14) {
+    // The open crescent and suspended crystals stay readable above the helmet.
+    for (let [r, w, c] of [
+      [1.06, 0.067, 0x8374ef],
+      [0.97, 0.035, "!#7fffff"],
+    ]) {
+      arc(rig, c, 0, 0.59, -0.2, r, w, PI * 0.79, PI * 1.42);
+    }
+    for (let j = -2; j <= 2; j++) {
+      let a = j * 0.49;
+      mesh(
+        rig,
+        gem,
+        j % 2 ? 0x91baff : glow,
+        1.18 * sin(a),
+        0.44 + 1.03 * cos(a),
+        -0.13,
+        0.123,
+        j === 0 ? 0.35 : 0.226,
+        0.12,
+      ).rotation.z = -a * 0.74;
+    }
+  }
+  if (k === 15) {
+    for (let s of [-1, 1]) {
+      arc(
+        rig,
+        chrome,
+        s * 0.49,
+        0.17,
+        -0.12,
+        0.57,
+        0.064,
+        s === 1 ? -1.78 : 1.025,
+        3.9,
+      );
+      spike([s * 0.85, 0.58, 0], [s * 1.33, 1.19, -0.38], 0xd0ebff, 0.123);
+      spike([s * 0.69, 0.12, 0], [s * 1.17, -0.78, 0], glow, 0.104);
+    }
+  }
+  if (k === 16) {
+    for (let s of [-1, 1])
+      for (let j = 0; j < 3; j++) {
+        const o = mesh(
+          rig,
+          gem,
+          0x342335,
+          s * (0.52 + j * 0.14),
+          0.49 - j * 0.19,
+          0,
+          0.242,
+          0.86,
+          0.246,
+        );
+        o.rotation.z = -s * (0.19 + j * 0.42);
+        spike(
+          [s * 0.43, 0.32, 0.13],
+          [s * (0.72 + j * 0.27), 1.31 - j * 0.29, 0.09],
+          glow,
+          0.048,
+        );
+      }
+  }
+  if (k === 17) {
+    for (let j = -3; j <= 3; j++) {
+      let x = j * 0.322,
+        y = 1.05 + 0.28 * cos(j * 0.65);
+      orb(
+        rig,
+        j % 2 ? 0x275348 : 0x417c6e,
+        x,
+        y,
+        -0.07,
+        0.405,
+        0.31 + 0.039 * cos(j * 5),
+        0.37,
+      );
+      if (j === 0) continue;
+      for (let n = 0; n < 2; n++) {
+        let a = [x + n * 0.129, y - 0.21, 0.01];
+        for (let l = 1; l <= 5; l++) {
+          let b = [
+            x + n * 0.129 + 0.071 * sin(l * 1.8 + j),
+            y - 0.21 - l * (0.19 + 0.036 * Math.abs(j)),
+            0.05 * l,
+          ];
+          bar(rig, l % 2 ? 0x38bc7a : 0x176557, a, b, 0.029);
+          if (l % 2 === 0)
+            mesh(
+              rig,
+              gem,
+              0x7fd54c,
+              b[0] + 0.052,
+              b[1],
+              b[2],
+              0.047,
+              0.127,
+              0.048,
+            ).rotation.z = 0.67;
+          a = b;
+        }
+        mesh(rig, gem, glow, ...a, 0.041, 0.11, 0.041);
+      }
+    }
+  }
+  if (k === 18) {
+    for (let s of [-1, 1])
+      for (let j = 0; j < 6; j++) {
+        let a = 0.51 + j * 0.36;
+        spike(
+          [s * 0.25, 0.14, 0],
+          [s * (1.36 * sin(a) + 0.135), 1.31 * cos(a) + 0.2, -0.42],
+          j % 2 ? 0xff9f20 : 0xbb2616,
+          0.173,
+        );
+        spike(
+          [s * 0.35, 0.19, 0.03],
+          [s * 1.22 * sin(a), 1.22 * cos(a) + 0.19, -0.21],
+          glow,
+          0.056,
+        );
+      }
+  }
+  if (k === 19) {
+    const verts = [
+      [0, 1.48, 0],
+      [1.14, 0.17, 0],
+      [0, -0.92, 0],
+      [-1.14, 0.17, 0],
+    ];
+    for (let j = 0; j < 4; j++) {
+      bar(
+        rig,
+        ["!#ffaaff", "!#8feaff", "!#a49aff", "!#fff3d9"][j],
+        verts[j],
+        verts[(j + 1) % 4],
+        0.072,
+      );
+      mesh(rig, gem, chrome, ...verts[j], 0.161, 0.26, 0.12);
+    }
+  }
+  if (k === 20) {
+    for (let j = -2; j <= 2; j++) {
+      let h = 1.07 - 0.11 * Math.abs(j);
+      panel(rig, 0x827055, j * 0.325, 0.21, 0, 0.31, 1.22, 0.36);
+      panel(rig, col, j * 0.325, h - 0.16, 0, 0.25, 0.47, 0.32);
+      panel(rig, glow, j * 0.325, h - 0.35, 0.18, 0.205, 0.049, 0.036);
+    }
+    for (let i = -2; i <= 2; i++)
+      panel(
+        head,
+        0xc04521,
+        0,
+        0.32 - 0.026 * i * i,
+        i * 0.086,
+        0.079,
+        0.3,
+        0.072,
+      );
+  }
+  if (k === 21) {
+    for (let s of [-1, 1]) {
+      spike([s * 0.39, 0, 0], [s * 1.32, 1.55, -0.19], 0x96ccf7, 0.172);
+      spike([s * 0.39, 0.16, 0.04], [s * 1.16, 1.46, -0.13], glow, 0.057);
+      bar(rig, chrome, [s * 0.61, 0.52, 0], [s * 0.99, 0.19, 0], 0.041);
+    }
+    for (let j = -1; j <= 1; j++)
+      spike(
+        [j * 0.21, 0.11, 0],
+        [j * 0.38, -1.37 + 0.28 * Math.abs(j), -0.32],
+        0x463389,
+        0.233,
+      );
+  }
+  if (k === 22) {
+    for (let s of [-1, 1]) {
+      let gun = group(rig, s * 0.66, 0.48, -0.12);
+      gun.rotation.x = 0.53;
+      for (let j = 0; j < 6; j++)
+        bar(
+          gun,
+          j % 2 ? glow : plate,
+          [0, j * 0.15, 0],
+          [0, j * 0.15 + 0.145, 0],
+          j % 2 ? 0.139 : 0.191,
+        );
+      mesh(gun, ball, bright, 0, 1, 0, 0.135);
+    }
+  }
+  if (k === 23) {
+    for (let s of [-1, 1]) {
+      let orbit = group(rig, 0, 0.43, -0.11);
+      orbit.rotation.set(0.87, s * 0.52, s * 0.68);
+      arc(orbit, s < 0 ? "!#fc976a" : "!#88bfff", 0, 0, 0, 1.17, 0.039, 0, tau);
+      mesh(orbit, ball, s < 0 ? 0xff9d47 : 0x5ea6ff, s * 1.17, 0, 0, 0.24);
+    }
+    mesh(rig, gem, glow, 0, 1.37, 0, 0.165, 0.29, 0.165);
+  }
+}
+
 function suit(k) {
   const root = new T.Group(),
     torso = group(root, 0, 1.35, 0),
@@ -2224,8 +2857,8 @@ function suit(k) {
     glow = "!" + roster[k][2],
     edge = [0, 2, 4, 6, 8, 11, 18].includes(k) ? trim : chrome;
   const heavy = k === 0 || guard(k) || k === 8,
-    blade = [3, 12, 15].includes(k),
-    wings = [2, 9, 14, 17, 19].includes(k);
+    blade = [3, 12, 15, 21].includes(k),
+    wings = [2, 9, 14, 17, 19, 22, 23].includes(k);
   const width = heavy ? 1.079 : blade ? 0.93 : 1;
   torso.scale.x = width;
   // Hip harness, segmented flexible abdomen and articulated cuirass.
@@ -2746,7 +3379,7 @@ function suit(k) {
           panel(tool, c, x, 0.941, 0, r, 0.331, 0.281);
         for (let s of [-1, 1])
           panel(tool, glow, s * 0.169, 0.938, 0.144, 0.035, 0.23, 0.015);
-      } else if (guard(k)) {
+      } else if (guard(k) || k === 20) {
         let shield = group(tool, -0.06, 0.19, 0.21);
         shield.rotation.y = 0.32;
         for (let [r, z, c] of [
@@ -2795,7 +3428,7 @@ function suit(k) {
           );
       }
     }
-    if (wings && !guard(k))
+    if (k === 2 || k === 9 || k === 22)
       for (let j = 0; j < 3; j++)
         bar(
           fore,
@@ -2816,7 +3449,7 @@ function suit(k) {
   for (let s of [-1, 1]) {
     panel(rig, plate, s * 0.144, 0, -0.091, 0.216, 0.52, 0.167);
     panel(rig, glow, s * 0.144, -0.23, -0.181, 0.107, 0.047, 0.012);
-    if (wings || k === 1)
+    if (k === 2 || k === 1)
       for (let j = 0; j < 3; j++) {
         let fin = group(rig, s * (0.29 + j * 0.079), 0.09 - j * 0.105, -0.14);
         fin.rotation.z = -s * (0.52 + j * 0.29);
@@ -2824,6 +3457,7 @@ function suit(k) {
         panel(fin, glow, s * 0.047, 0.37, 0.038, 0.016, 0.73 - j * 0.09, 0.01);
       }
   }
+  if (k >= 8) signature(k, rig, head, chest, glow, col);
   weld(chest);
   weld(head);
   weld(rig);
@@ -2844,13 +3478,14 @@ spot(0xffdfc3, 2.48, 4, 4, 3);
 spot(0x78bcff, 3.81, -3, 2, -2);
 spot(0xffffff, 3, 2, 2, -3);
 bay.add(new T.HemisphereLight(0xc9dbff, 0x343649, 0.56));
+const unitModel = legionary();
 const models = roster.map((_, i) => suit(i));
 function portrait(i) {
   let o = models[i];
   bay.add(o);
   o.rotation.y = 0.405;
-  lens.position.set(0, 2.38, 2.23);
-  lens.lookAt(0, 2.25, 0);
+  lens.position.set(0, 2.38, i >= 8 ? 3.96 : 2.23);
+  lens.lookAt(0, i >= 8 ? 2.41 : 2.25, 0);
   renderer.setSize(192, 192, false);
   renderer.render(bay, lens);
   bay.remove(o);
@@ -2901,23 +3536,32 @@ function toggleRange(on) {
   let o = models[shown].clone();
   s.add(o);
   let layout =
-    shown === 3
+    shown === 20
       ? [
-          [0.48, 1.08],
-          [-1.67, -1.55],
-          [2.74, 0.36],
-          [3.23, -2.55],
-          [3.93, -0.93],
-          [0.46, -3.54],
+          [0, 0.55],
+          [0.12, -2.22],
+          [1.7, 2.78],
+          [2.35, -1.35],
+          [3.32, 1.3],
+          [3, -3],
         ]
-      : [
-          [1.28, 0.23],
-          [0.18, -1.52],
-          [1.28, 2.18],
-          [2.91, -1.22],
-          [3.22, 1.19],
-          [0.92, -3.17],
-        ];
+      : shown === 3
+        ? [
+            [0.48, 1.08],
+            [-1.67, -1.55],
+            [2.74, 0.36],
+            [3.23, -2.55],
+            [3.93, -0.93],
+            [0.46, -3.54],
+          ]
+        : [
+            [1.28, 0.23],
+            [0.18, -1.52],
+            [1.28, 2.18],
+            [2.91, -1.22],
+            [3.22, 1.19],
+            [0.92, -3.17],
+          ];
   let targets = layout.map(([x, z], idx) => {
     let o = beasts[[2, 0, 3, 2, 0, 1][idx]].clone();
     o.position.set(x, 0.17, z);
@@ -2962,6 +3606,9 @@ function selectLevel(lv) {
   stage.lights.forEach((l) => (l.intensity = 0));
   let t = stage.t;
   t.lv = lv;
+  delete t.squad;
+  t.o.visible = true;
+  t.o.scale.setScalar(1);
   t.p = null;
   t.cd = 0;
   $("#ability").innerHTML =
@@ -2992,7 +3639,7 @@ function showAttack(dt) {
   stage.age += dt * 0.64;
   try {
     let sec = stage.age;
-    if (sec > 2.23) {
+    if (sec > (shown === 20 ? 4.72 : 2.23)) {
       stage.age = 0;
       stage.started = stage.fired = false;
       sec = 0;
@@ -3140,7 +3787,10 @@ function animateSuit(t, i) {
       )
     : 0;
   let strike = u * u * (3 - 2 * u),
-    fly = [1, 2, 9, 14, 17].includes(k);
+    fly = [1, 2, 9, 14, 17, 23].includes(k);
+  if (k === 14) rig.rotation.z = 0.13 * sin(a * 0.61);
+  if (k === 17) rig.position.y = 0.71 + 0.064 * sin(a);
+  if (k === 23) rig.rotation.y = anim * 0.69;
   o.position.copy(home);
   o.position.y = 0.37;
   let angle = attack ? t.angle : 0.26 + 0.14 * sin(a * 0.52);
@@ -3161,7 +3811,10 @@ function animateSuit(t, i) {
   left.children[1].rotation.x = 0.102;
   if (k === 3 && attack)
     strike = clamp(Math.min(elapsed / 0.27, (0.77 - elapsed) / 0.26));
-  if (attack && (k === 0 || k === 8 || k === 3 || k === 12 || k === 15)) {
+  if (
+    attack &&
+    (k === 0 || k === 8 || k === 3 || k === 12 || k === 15 || k === 21)
+  ) {
     let hammer = k === 0 || k === 8;
     o.position.lerp(
       t.p,
@@ -3634,6 +4287,13 @@ function barrierAt(p) {
 function hurtSuit(i, n, slow = 0, stun = 0) {
   let t = towers[i];
   if (!t || t.down > 0) return;
+  const guard = t.squad?.units.find((u) => u.guard > 0);
+  if (guard) {
+    guard.guard--;
+    guard.hit = 0.16;
+    burst(V(guard.x, 0.67, guard.z), "!#ffab45", 6, 0.66);
+    return;
+  }
   if (!stage)
     n *= Math.min(
       1.88,
@@ -4364,7 +5024,7 @@ function damage(m, n, k) {
   m.hp -=
     n *
     (m.ward > 0 && m.exposed <= 0 && k !== 99 ? 0.57 : 1) *
-    (m.k === 2 && m.exposed <= 0 && ![3, 8, 15, 16, 99].includes(k)
+    (m.k === 2 && m.exposed <= 0 && ![3, 8, 15, 16, 21, 99].includes(k)
       ? 0.55
       : 1) *
     (k === 0 && m.slow > 0 ? 1.65 : 1) *
@@ -4464,7 +5124,7 @@ function tick(dt) {
       t.wind -= dt;
       if (t.wind <= 0) attack(t, i);
     }
-    if (t.cd > 0) return;
+    if (t.cd > 0 || t.squad) return;
     let k = t.k,
       m = mobs.find(
         (m) => m.hp > 0 && m.o.position.distanceTo(pads[i]) <= radius(t),
@@ -4617,7 +5277,7 @@ function hud() {
   $("#life").title =
     "Crystal hearts • Blue shields refill every wave. Only the strongest of each element counts.";
   if (ward) $("#life").innerHTML += icon("crest", "#7ddaff") + ward;
-  $("#forge small").textContent = known.size + "/12";
+  $("#forge small").textContent = known.size + "/" + recipes.length;
   cards.forEach((e, k) => {
     e.classList.toggle("active", k === selected);
     e.style.opacity = cash < roster[k][3] ? 0.69 : 1;
@@ -4922,8 +5582,9 @@ function draw() {
     move(tags[i], v, t ? -0.71 : 0.26);
     tags[i].style.color = i === h || i === slot ? "white" : "#ffe296";
     if (!t) return;
-    let status =
-      t.down > 0
+    let status = t.squad
+      ? "LEGION ×" + t.squad.units.filter((u) => u.guard > 0).length
+      : t.down > 0
         ? "REBOOT " + Math.ceil(t.down)
         : t.stun > 0
           ? "STUN"
@@ -5111,6 +5772,9 @@ function restoreRun() {
       buy(i, t.k, true);
       Object.assign(towers[i], t, { p: t.p ? V(...t.p) : null });
       towers[i].o.scale.setScalar(1 + 0.05 * (t.lv - 1));
+    });
+    towers.forEach((t, i) => {
+      if (t?.k === 20 && t.squad) deployLegion(t, i, t.squad.power, t.squad);
     });
     for (const saved of data.mobs) {
       spawn(saved.k, saved.d);

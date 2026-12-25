@@ -37,7 +37,7 @@ In the armor viewer, use **Try attacks** and **1–5** to compare skills at each
 
 Select a deployed hero and click **Fuse**. The battle pauses while you compare partners. Open **Stats & level powers** for the full progression. **Evolve** costs the price difference and keeps the hero's pad, level and XP. The partner is an element, so you never need to sacrifice another hero. If a partner needs its own recipe, use **Mix … Free** first.
 
-![Yuki's fusion choices showing Blizzard and Aurora with their powers and costs](docs/fusion.png)
+![The Element Forge with all 16 fusion heroes discovered](docs/fusion.png)
 
 | Elements | Result | Power |
 | --- | --- | --- |
@@ -53,6 +53,16 @@ Select a deployed hero and click **Fuse**. The battle pauses while you compare p
 | Tempest + Grove | Ame · Monsoon | Binds, drenches and shocks enemies |
 | Grove + Fire | Akane · Wildfire | Spreads fire to neighboring enemies |
 | Aurora + Steel | Rei · Prism | Freezes, shocks and shields the crystal |
+| Earth + Steel | Rook · Legion | Splits into sword and shield warriors who intercept creeps |
+| Ice + Shadow | Yuna · Black Ice | Crossed blades chill groups and bypass armor |
+| Fire + Thunder | Ren · Plasma | Fires a piercing beam that burns enemies in its path |
+| Aurora + Monsoon | Sol · Equinox | Twin stars slow and push back enemies with electric arcs |
+
+### Rook’s shield legion
+
+Press **F** and mix **Earth + Steel**. Recruit Rook near a bend so the warriors can reach both sides of the turn. Three warriors charge out, seek separate enemies and trade blows before regrouping. A fourth joins at level 3 and a fifth at level 5. From level 4, their strikes also expose armor.
+
+![Rook splitting into five warriors in the level 5 attack preview](docs/legion.png)
 
 ## Build from source
 
